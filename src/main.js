@@ -1221,6 +1221,198 @@ $('vault-import-file')?.addEventListener('change', async (e) => {
   }
 });
 
+function mapBrandJsonToForm(data) {
+  const id = data.identity || {};
+  const voice = id.brand_voice || {};
+  const visual = id.visual_tokens || {};
+  const ch = data.channels || {};
+  const gbp = ch.google_business_profile || {};
+  const p0 = Array.isArray(data.audience_personas) ? (data.audience_personas[0] || {}) : {};
+  const rf = data.reel_factory || {};
+  const cur = getFormRecord();
+  return {
+    ...cur,
+    brandName: data.brandName || data.brand_name || data.name || cur.brandName,
+    niche: data.niche || data.category || cur.niche,
+    region: data.region || gbp.service_area || cur.region,
+    oneLiner: data.oneLiner || id.one_liner || (Array.isArray(id.taglines) ? id.taglines[0] : '') || cur.oneLiner,
+    coreOffer: data.coreOffer || id.core_offer || cur.coreOffer,
+    workflow: data.workflow || cur.workflow,
+    tones: Array.isArray(data.tones) ? data.tones : (Array.isArray(voice.tone) ? voice.tone : cur.tones),
+    primaryHex: data.primaryHex || visual.primary_hex || (Array.isArray(visual.palette) ? visual.palette[0] : '') || cur.primaryHex,
+    accentHex: data.accentHex || visual.accent_hex || (Array.isArray(visual.palette) ? (visual.palette[2] || visual.palette[1]) : '') || cur.accentHex,
+    persona: data.persona || p0.name || cur.persona,
+    northStar: data.northStar || (data.kpis && data.kpis.north_star_metric) || cur.northStar,
+    painPoints: data.painPoints || (Array.isArray(p0.pain_points) ? p0.pain_points.join(', ') : '') || cur.painPoints,
+    websiteUrl: data.websiteUrl || ch.website_url || cur.websiteUrl,
+    instagram: data.instagram || ch.instagram || cur.instagram,
+    linkedin: data.linkedin || ch.linkedin || cur.linkedin,
+    whatsapp: data.whatsapp || ch.whatsapp_business || cur.whatsapp,
+    gbpEnabled: typeof data.gbpEnabled === 'boolean' ? data.gbpEnabled : (typeof gbp.enabled === 'boolean' ? gbp.enabled : cur.gbpEnabled),
+    gbpCategory: data.gbpCategory || gbp.primary_category || cur.gbpCategory,
+    gbpPostDay: data.gbpPostDay || gbp.weekly_post_day || cur.gbpPostDay,
+    rfAnimationStyle: data.rfAnimationStyle || rf.animation_style || cur.rfAnimationStyle,
+    rfReelTemplate: data.rfReelTemplate || rf.reel_template || cur.rfReelTemplate,
+    rfCaptionTemplate: data.rfCaptionTemplate || rf.caption_template || cur.rfCaptionTemplate,
+    rfGradeLook: data.rfGradeLook || rf.grade_look || cur.rfGradeLook,
+  };
+}
+
+function parseSimpleBrandYaml(text) {
+  const out = {};
+  const lines = text.split(/\r?\n/);
+  const colours = [];
+  const taglines = [];
+  let section = '';
+  for (const raw of lines) {
+    if (!raw.trim() || raw.trim().startsWith('#')) continue;
+    if (!raw.startsWith(' ') && !raw.startsWith('-') && raw.includes(':')) {
+      const idx = raw.indexOf(':');
+      const k = raw.slice(0, idx).trim();
+      const v = raw.slice(idx + 1).trim().replace(/^['"]|['"]$/g, '');
+      section = k;
+      if (k === 'name' && v) out.brandName = v;
+      if (k === 'category' && v) out.niche = v;
+      continue;
+    }
+    if (raw.trim().startsWith('- ')) {
+      const item = raw.trim().slice(2).trim().replace(/^['"]|['"]$/g, '');
+      if (section === 'colours' && /^#[0-9a-f]{6}$/i.test(item)) colours.push(item);
+      if (section === 'taglines' && item) taglines.push(item);
+    }
+  }
+  if (colours[0]) out.primaryHex = colours[0];
+  if (colours[2] || colours[1]) out.accentHex = colours[2] || colours[1];
+  if (taglines[0]) out.oneLiner = taglines[0];
+  return out;
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = String(reader.result || '');
+      resolve(res.includes(',') ? res.split(',')[1] : res);
+    };
+    reader.onerror = () => reject(reader.error || new Error('Could not read file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleBrandDocument(file) {
+  if (!file) return;
+  const status = $('brand-doc-status');
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  const maxBytes = 8 * 1024 * 1024;
+  if (file.size > maxBytes) {
+    status.textContent = 'File is too large (max 8 MB).';
+    return;
+  }
+
+  // Instant offline handling for structured brand files (no API key needed)
+  if (ext === 'json') {
+    try {
+      const data = JSON.parse(await file.text());
+      const merged = mapBrandJsonToForm(data);
+      loadRecordIntoForm(merged, currentDocId);
+      status.textContent = `Auto-filled from ${file.name}. Review fields below and click Save Brand Profile.`;
+    } catch (err) {
+      status.textContent = `Could not parse JSON: ${err?.message || err}`;
+    }
+    return;
+  }
+  if (ext === 'yaml' || ext === 'yml') {
+    try {
+      const partial = parseSimpleBrandYaml(await file.text());
+      const merged = mapBrandJsonToForm(partial);
+      loadRecordIntoForm(merged, currentDocId);
+      status.textContent = `Auto-filled from ${file.name} (name, colors, positioning). Review and fill any missing fields.`;
+    } catch (err) {
+      status.textContent = `Could not parse YAML: ${err?.message || err}`;
+    }
+    return;
+  }
+
+  // AI extraction for PDF, image, TXT, MD, CSV using saved BYO key
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    status.textContent = `To extract brand info from ${file.name}, add your free Gemini API key in the Pipeline Chain runner (or Admin & Secrets tab) first.`;
+    return;
+  }
+
+  status.textContent = `Reading ${file.name} and extracting brand info…`;
+  try {
+    const prompt = [
+      'Extract brand intake details from this document and return ONLY a single valid JSON object (no markdown fences, no commentary).',
+      'Use only these exact keys (omit keys not found in the document):',
+      'brandName (string), niche (string), region (string), oneLiner (string), coreOffer (string),',
+      'tones (array from: "direct","warm","evidence-backed","bold","witty","editorial-luxury"),',
+      'primaryHex ("#RRGGBB"), accentHex ("#RRGGBB"), persona (string), northStar (string),',
+      'painPoints (comma-separated string), websiteUrl (string starting with https://),',
+      'instagram (string), linkedin (string), whatsapp (string),',
+      'gbpEnabled (boolean), gbpCategory (string),',
+      'gbpPostDay ("Monday"|"Tuesday"|"Wednesday"|"Thursday"|"Friday"|"Saturday").',
+    ].join(' ');
+
+    const isText = ['txt', 'md', 'csv'].includes(ext);
+    const parts = [{ text: prompt }];
+    if (isText) {
+      const docText = (await file.text()).slice(0, 24000);
+      parts.push({ text: `\n\nDocument (${file.name}):\n${docText}` });
+    } else {
+      const mimeMap = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
+      const mimeType = file.type || mimeMap[ext] || 'application/octet-stream';
+      const data = await fileToBase64(file);
+      parts.push({ inline_data: { mime_type: mimeType, data } });
+    }
+
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts }],
+          generationConfig: { temperature: 0.1, responseMimeType: 'application/json' },
+        }),
+      }
+    );
+    const json = await resp.json();
+    if (!resp.ok) throw new Error(json?.error?.message || `HTTP ${resp.status}`);
+    const rawText = (json?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim();
+    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+    const extracted = JSON.parse(cleaned);
+    const count = Object.keys(extracted).filter((k) => extracted[k] !== '' && extracted[k] !== null && extracted[k] !== undefined).length;
+    loadRecordIntoForm(mapBrandJsonToForm(extracted), currentDocId);
+    status.textContent = `Extracted ${count} fields from ${file.name}. Review carefully, then click Save Brand Profile.`;
+  } catch (err) {
+    status.textContent = `Extraction failed: ${err?.message || String(err)}`;
+  }
+}
+
+$('brand-doc-input')?.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  handleBrandDocument(file);
+});
+
+const dropZone = $('brand-doc-drop');
+if (dropZone) {
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.style.borderColor = 'var(--accent)';
+  });
+  dropZone.addEventListener('dragleave', () => {
+    dropZone.style.borderColor = 'var(--border)';
+  });
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.style.borderColor = 'var(--border)';
+    const file = e.dataTransfer?.files?.[0];
+    handleBrandDocument(file);
+  });
+}
+
 $('intake-form').addEventListener('input', render);
 $('intake-form').addEventListener('change', render);
 populateStyleSelects();

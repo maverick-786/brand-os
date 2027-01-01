@@ -230,9 +230,23 @@
     <main class="grid">
       <!-- LEFT: Brand Intake Form -->
       <section class="card card-pad" aria-label="Brand Intake Form">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.85rem">
           <h2>1. Brand Intake</h2>
           <span id="completion-badge" class="badge">0% ready</span>
+        </div>
+
+        <div id="brand-doc-drop" style="padding:0.75rem 0.9rem;margin-bottom:1.1rem;border:1.5px dashed var(--border);border-radius:0.65rem;background:var(--bg);display:flex;flex-direction:column;gap:0.45rem">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem">
+            <div>
+              <strong style="font-size:0.8125rem">Auto-fill from a brand document</strong>
+              <div class="muted" style="font-size:0.74rem">Upload a PDF, image, TXT, MD, <code>brand.yaml</code>, or <code>brand-context.json</code>.</div>
+            </div>
+            <label class="btn btn-primary btn-sm" style="cursor:pointer">
+              Upload Document
+              <input id="brand-doc-input" type="file" accept=".json,.yaml,.yml,.txt,.md,.csv,.pdf,.png,.jpg,.jpeg,.webp" style="display:none" />
+            </label>
+          </div>
+          <span id="brand-doc-status" class="muted" aria-live="polite" style="font-size:0.74rem"></span>
         </div>
 
         <form id="intake-form" novalidate>
