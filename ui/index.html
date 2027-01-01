@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brand OS — Intake &amp; 11-Pipeline Workbench</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Modern Web Guidance: defer error styling until user interaction (:user-invalid) */
+    .field-input {
+      width: 100%;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border);
+      background: var(--background);
+      color: var(--foreground);
+      padding: 0.5rem 0.75rem;
+      font-size: 0.875rem;
+      transition: border-color 150ms ease;
+    }
+    .field-input:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+    }
+    .field-input:user-invalid {
+      border-color: var(--error);
+    }
+    .field-input:user-valid:not([type="color"]) {
+      border-color: var(--success);
+    }
+    .error-msg {
+      display: none;
+      color: var(--error);
+      font-size: 0.75rem;
+      margin-top: 0.25rem;
+    }
+    .field-input:user-invalid + .error-msg {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    /* Modern Web Guidance: accessible single-row scrollable tabs with border indicator */
+    .tablist {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: inline proximity;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: thin;
+    }
+    [role="tab"] {
+      flex: none;
+      position: relative;
+      scroll-snap-align: start;
+      padding: 0.65rem 1rem;
+      font-size: 0.8125rem;
+      color: var(--muted-foreground);
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    [role="tab"]:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+      border-radius: 0.25rem;
+    }
+    [role="tab"][aria-selected="true"] {
+      color: var(--foreground);
+    }
+    [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--primary);
+    }
+
+    /* Visually hidden live-region announcer */
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .tone-chip[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5 min-w-0">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
+            Brand OS v1.0
+          </span>
+          <span class="text-xs text-[var(--muted-foreground)]">11 Pipelines · 43 Stages · 301 Audited Skills</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight mt-1">Brand Intake &amp; Execution Workbench</h1>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">
+          Fill out one brand profile to generate your shared <code class="text-[var(--code-foreground)]">brand-context.json</code>, chained pipeline runbook, content calendar CSV, and n8n starter flow.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-sample" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-90 cursor-pointer">
+          Load Sample Brand
+        </button>
+        <button id="btn-reset" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Responsive Workbench -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT COLUMN: Guided Brand Intake Form -->
+      <section aria-label="Brand Intake Form" class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-5 min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-semibold">1. Brand Intake</h2>
+          <span id="completion-badge" class="text-xs font-mono px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)]">0% ready</span>
+        </div>
+
+        <form id="intake-form" novalidate class="space-y-5">
+
+          <!-- Group A: Brand DNA -->
+          <fieldset class="space-y-3 border-0 p-0 m-0">
+            <legend class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] pb-1 border-b border-[var(--border)] w-full">
+              A. Brand Identity &amp; Voice
+            </legend>
+
+            <div>
+              <label for="brandName" class="block text-xs font-medium mb-0.5">Brand Name *</label>
+              <span id="brandName-hint" class="block text-xs text-[var(--muted-foreground)] mb-1">Company, personal brand, or local business name.</span>
+              <input id="brandName" name="brandName" type="text" required minlength="2" placeholder="e.g. Kora Brew Coffee" aria-describedby="brandName-hint" data-error="brandName-error" class="field-input" />
+              <div id="brandName-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter a brand name (at least 2 characters).</div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="niche" class="block text-xs font-medium mb-0.5">Niche / Industry *</label>
+                <span id="niche-hint" class="block text-xs text-[var(--muted-foreground)] mb-1">Category or vertical.</span>
+                <input id="niche" name="niche" type="text" required minlength="2" placeholder="e.g. Specialty Coffee Cafe" aria-describedby="niche-hint" data-error="niche-error" class="field-input" />
+                <div id="niche-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter your industry or niche.</div>
+              </div>
+              <div>
+                <label for="region" class="block text-xs font-medium mb-0.5">Primary Market / City *</label>
+                <span id="region-hint" class="block text-xs text-[var(--muted-foreground)] mb-1">Used for SEO, GBP &amp; ads.</span>
+                <input id="region" name="region" type="text" required minlength="2" placeholder="e.g. Bengaluru, India" aria-describedby="region-hint" data-error="region-error" class="field-input" />
+                <div id="region-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter your target city or region.</div>
+              </div>
+            </div>
+
+            <div>
+              <label for="oneLiner" class="block text-xs font-medium mb-0.5">One-Line Positioning *</label>
+              <span id="oneLiner-hint" class="block text-xs text-[var(--muted-foreground)] mb-1">Who you help + the measurable outcome.</span>
+              <input id="oneLiner" name="oneLiner" type="text" required minlength="8" placeholder="Single-origin Chikmagalur pour-overs roasted fresh daily in Indiranagar." aria-describedby="oneLiner-hint" data-error="oneLiner-error" class="field-input" />
+              <div id="oneLiner-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter a concise positioning statement (8+ characters).</div>
+            </div>
+
+            <div>
+              <label for="coreOffer" class="block text-xs font-medium mb-0.5">Core Flagship Offer</label>
+              <span id="coreOffer-hint" class="block text-xs text-[var(--muted-foreground)] mb-1">Lead magnet, flagship product, or guarantee.</span>
+              <input id="coreOffer" name="coreOffer" type="text" placeholder="e.g. First tasting flight 50% off + free bean grind subscription" aria-describedby="coreOffer-hint" class="field-input" />
+            </div>
+
+            <div>
+              <span class="block text-xs font-medium mb-1">Brand Voice Tone (select 2–3)</span>
+              <div id="tone-group" class="flex flex-wrap gap-1.5" role="group" aria-label="Brand voice tone">
+                <button type="button" class="tone-chip px-2.5 py-1 rounded-full text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer" data-tone="direct" aria-pressed="true">Direct</button>
+                <button type="button" class="tone-chip px-2.5 py-1 rounded-full text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer" data-tone="warm" aria-pressed="true">Warm</button>
+                <button type="button" class="tone-chip px-2.5 py-1 rounded-full text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer" data-tone="evidence-backed" aria-pressed="true">Evidence-backed</button>
+                <button type="button" class="tone-chip px-2.5 py-1 rounded-full text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer" data-tone="bold" aria-pressed="false">Bold</button>
+                <button type="button" class="tone-chip px-2.5 py-1 rounded-full text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer" data-tone="witty" aria-pressed="false">Witty</button>
+                <button type="button" class="tone-chip px-2.5 py-1 rounded-full text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer" data-tone="editorial-luxury" aria-pressed="false">Editorial Luxury</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="primaryHex" class="block text-xs font-medium mb-1">Primary Brand Color</label>
+                <div class="flex items-center gap-2">
+                  <input id="primaryHex" type="color" value="#1C1917" class="h-8 w-10 rounded border border-[var(--border)] bg-transparent cursor-pointer" />
+                  <span id="primaryHex-val" class="text-xs font-mono text-[var(--muted-foreground)]">#1C1917</span>
+                </div>
+              </div>
+              <div>
+                <label for="accentHex" class="block text-xs font-medium mb-1">Accent Color</label>
+                <div class="flex items-center gap-2">
+                  <input id="accentHex" type="color" value="#C2410C" class="h-8 w-10 rounded border border-[var(--border)] bg-transparent cursor-pointer" />
+                  <span id="accentHex-val" class="text-xs font-mono text-[var(--muted-foreground)]">#C2410C</span>
+                </div>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Group B: Persona & KPIs -->
+          <fieldset class="space-y-3 border-0 p-0 m-0">
+            <legend class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] pb-1 border-b border-[var(--border)] w-full">
+              B. Audience &amp; Growth Goal
+            </legend>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="persona" class="block text-xs font-medium mb-0.5">Primary Buyer Persona</label>
+                <input id="persona" type="text" placeholder="e.g. Founders & remote creators, 24–40" class="field-input" />
+              </div>
+              <div>
+                <label for="northStar" class="block text-xs font-medium mb-0.5">North Star KPI</label>
+                <input id="northStar" type="text" placeholder="e.g. 50 walk-ins & 20 subscriptions/wk" class="field-input" />
+              </div>
+            </div>
+            <div>
+              <label for="painPoints" class="block text-xs font-medium mb-0.5">Top Customer Pain Points (comma-separated)</label>
+              <input id="painPoints" type="text" placeholder="Burnt chain coffee, noisy cafes with weak Wi-Fi, stale beans" class="field-input" />
+            </div>
+          </fieldset>
+
+          <!-- Group C: Channels & GBP -->
+          <fieldset class="space-y-3 border-0 p-0 m-0">
+            <legend class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] pb-1 border-b border-[var(--border)] w-full">
+              C. Social Channels &amp; Google Business Profile
+            </legend>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="websiteUrl" class="block text-xs font-medium mb-0.5">Website URL</label>
+                <span id="websiteUrl-hint" class="block text-xs text-[var(--muted-foreground)] mb-1">Include https://</span>
+                <input id="websiteUrl" type="url" placeholder="https://korabrew.in" aria-describedby="websiteUrl-hint" data-error="websiteUrl-error" class="field-input" />
+                <div id="websiteUrl-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter a valid URL starting with https://</div>
+              </div>
+              <div>
+                <label for="instagram" class="block text-xs font-medium mb-0.5">Instagram Handle</label>
+                <span class="block text-xs text-[var(--muted-foreground)] mb-1">Primary visual channel.</span>
+                <input id="instagram" type="text" placeholder="@korabrew.blr" class="field-input" />
+              </div>
+              <div>
+                <label for="linkedin" class="block text-xs font-medium mb-0.5">LinkedIn Page / Profile</label>
+                <input id="linkedin" type="text" placeholder="linkedin.com/company/korabrew" class="field-input" />
+              </div>
+              <div>
+                <label for="whatsapp" class="block text-xs font-medium mb-0.5">WhatsApp Business</label>
+                <input id="whatsapp" type="text" placeholder="+91-98765-43210" class="field-input" />
+              </div>
+            </div>
+
+            <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] space-y-2.5">
+              <label class="flex items-center justify-between gap-2 cursor-pointer">
+                <span class="text-xs font-semibold">Enable Google Business Profile (GBP) &amp; Local Maps</span>
+                <input id="gbpEnabled" type="checkbox" checked class="accent-[var(--primary)] h-4 w-4" />
+              </label>
+              <div id="gbp-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label for="gbpCategory" class="block text-xs text-[var(--muted-foreground)] mb-0.5">GBP Primary Category</label>
+                  <input id="gbpCategory" type="text" placeholder="Coffee shop / Specialty roaster" class="field-input" />
+                </div>
+                <div>
+                  <label for="gbpPostDay" class="block text-xs text-[var(--muted-foreground)] mb-0.5">Weekly GBP Post Day</label>
+                  <select id="gbpPostDay" class="field-input">
+                    <option value="Monday">Monday</option>
+                    <option value="Tuesday" selected>Tuesday</option>
+                    <option value="Wednesday">Wednesday</option>
+                    <option value="Thursday">Thursday</option>
+                    <option value="Friday">Friday</option>
+                    <option value="Saturday">Saturday</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Group D: Workflow Selector -->
+          <fieldset class="space-y-2 border-0 p-0 m-0">
+            <legend class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] pb-1 border-b border-[var(--border)] w-full">
+              D. Target Execution Workflow
+            </legend>
+            <div>
+              <label for="workflow" class="block text-xs font-medium mb-1">Which chained pipeline workflow do you want to run?</label>
+              <select id="workflow" class="field-input">
+                <option value="launch">0-to-1 Full Brand Launch (All 11 Pipelines)</option>
+                <option value="weekly-content">Weekly Organic Content Sprint (7 Pipelines)</option>
+                <option value="paid-ads">Paid Social &amp; UGC 15s Ad Sprint (6 Pipelines)</option>
+                <option value="local-gbp">Local Business &amp; Google Business Profile Growth (5 Pipelines)</option>
+              </select>
+            </div>
+          </fieldset>
+
+          <div class="pt-1 flex flex-wrap items-center gap-2">
+            <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+              Validate &amp; Lock Brand Intake
+            </button>
+            <span id="form-status" class="text-xs text-[var(--muted-foreground)]" aria-live="polite"></span>
+          </div>
+        </form>
+      </section>
+
+      <!-- RIGHT COLUMN: Live Brand OS Output Workbench -->
+      <section aria-label="Live Brand OS Workbench" class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden min-w-0">
+
+        <!-- Live Brand Preview Strip -->
+        <div class="px-4 sm:px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="swatch-badge" class="h-9 w-9 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 border border-[var(--border)]" style="background:#1C1917;color:#FAF8F5">KB</div>
+            <div class="min-w-0">
+              <div id="preview-title" class="text-sm font-semibold truncate">Untitled Brand</div>
+              <div id="preview-sub" class="text-xs text-[var(--muted-foreground)] truncate">Fill in Brand Intake to generate live artifacts</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="preview-pill-wf" class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">launch · 11 pipelines</span>
+          </div>
+        </div>
+
+        <!-- Accessible Single-Row Scrollable Tablist -->
+        <div role="tablist" aria-label="Brand OS generated outputs" class="tablist px-2 sm:px-4">
+          <button id="tab-chain" role="tab" type="button" aria-selected="true" tabindex="0">Pipeline Chain</button>
+          <button id="tab-json" role="tab" type="button" aria-selected="false" tabindex="-1">brand-context.json</button>
+          <button id="tab-calendar" role="tab" type="button" aria-selected="false" tabindex="-1">Content Calendar</button>
+          <button id="tab-cli" role="tab" type="button" aria-selected="false" tabindex="-1">CLI &amp; n8n Export</button>
+        </div>
+
+        <!-- Tab Panels (hidden="until-found" with inner wrapper per Modern Web Guidance) -->
+        <div>
+          <!-- Panel 1: Pipeline Execution Chain -->
+          <div id="panel-chain" role="tabpanel" aria-labelledby="tab-chain">
+            <div class="p-4 sm:p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-semibold">Chained Execution Sequence</h3>
+                  <p class="text-xs text-[var(--muted-foreground)]">Each pipeline reads your shared <code class="text-[var(--code-foreground)]">brand-context.json</code> and writes to its handoff folder.</p>
+                </div>
+                <button id="btn-copy-prompt" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+                  Copy Master Chat Prompt
+                </button>
+              </div>
+              <ol id="chain-list" class="space-y-2 m-0 p-0 list-none"></ol>
+            </div>
+          </div>
+
+          <!-- Panel 2: brand-context.json -->
+          <div id="panel-json" role="tabpanel" aria-labelledby="tab-json" hidden="until-found">
+            <div class="p-4 sm:p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-xs text-[var(--muted-foreground)]">Single source of truth consumed by all 11 pipelines.</p>
+                <div class="flex items-center gap-2">
+                  <button id="btn-copy-json" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer">Copy JSON</button>
+                  <button id="btn-dl-json" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Download JSON</button>
+                </div>
+              </div>
+              <pre id="json-output" class="p-3.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--code-foreground)] text-xs font-mono overflow-x-auto leading-relaxed"></pre>
+            </div>
+          </div>
+
+          <!-- Panel 3: Content Calendar -->
+          <div id="panel-calendar" role="tabpanel" aria-labelledby="tab-calendar" hidden="until-found">
+            <div class="p-4 sm:p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-xs text-[var(--muted-foreground)]">Starter 6-post multi-channel sprint ready for Airtable, Google Sheets, or Notion.</p>
+                <button id="btn-dl-csv" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Download content-calendar.csv</button>
+              </div>
+              <div class="overflow-x-auto border border-[var(--border)] rounded-lg">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="border-b border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]">
+                      <th class="py-2 px-3 font-medium">ID</th>
+                      <th class="py-2 px-3 font-medium">Platform</th>
+                      <th class="py-2 px-3 font-medium">Format</th>
+                      <th class="py-2 px-3 font-medium">Hook Angle</th>
+                      <th class="py-2 px-3 font-medium">Pipeline Owner</th>
+                      <th class="py-2 px-3 font-medium">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="calendar-body" class="divide-y divide-[var(--border)]"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 4: CLI & n8n Export -->
+          <div id="panel-cli" role="tabpanel" aria-labelledby="tab-cli" hidden="until-found">
+            <div class="p-4 sm:p-5 space-y-4">
+              <div class="space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="text-sm font-semibold">1. Brand OS CLI Commands</h3>
+                  <button id="btn-copy-cli" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer">Copy Commands</button>
+                </div>
+                <pre id="cli-output" class="p-3.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--code-foreground)] text-xs font-mono overflow-x-auto leading-relaxed"></pre>
+              </div>
+              <div class="p-3.5 rounded-lg border border-[var(--border)] bg-[var(--background)] flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-sm font-semibold">2. Importable n8n Content Ops Workflow</h3>
+                  <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Schedule Trigger → Airtable Fetch → Platform Router (IG / LinkedIn / GBP / WhatsApp) → Publish Webhook → Mark Published.</p>
+                </div>
+                <button id="btn-dl-n8n" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Download n8n JSON</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Polite live region for accessible error announcements -->
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const WORKFLOWS = {
+        launch: {
+          label: '0-to-1 Full Brand Launch',
+          chain: [
+            ['research-pipeline', 'competitor-intel', '01-research/competitor-dossier.md', 'Deconstruct top 5 competitors & whitespace'],
+            ['marketing-pipeline', 'brand-setup', '02-brand/positioning-and-offer.md', 'Lock positioning, ICP personas & flagship offer'],
+            ['writing-pipeline', 'brand-voice', '03-copy/voice-and-launch-copy.md', 'Codify brand voice & humanize launch copy'],
+            ['website-design-pipeline', 'landing', '04-assets/website-brief.md', 'Design anti-slop landing page & tokens'],
+            ['graphics-pipeline', 'brand-kit', '04-assets/brand-kit-spec.md', 'Create brand marks, carousels & web OG kit'],
+            ['video-pipeline', 'shorts', '04-assets/launch-reel-plan.md', 'Script, voiceover & edit 9:16 launch Reels'],
+            ['animation-pipeline', 'web-ui', '04-assets/motion-spec.md', 'Add 60fps GSAP/Lottie UI & motion polish'],
+            ['social-media-pipeline', 'multi-platform', '05-distribution/launch-calendar.md', 'Schedule IG, LinkedIn, X & WhatsApp rollout'],
+            ['seo-pipeline', 'local-gbp', '07-gbp/gbp-and-seo-plan.md', 'Verify Google Business Profile, Maps & GEO/AEO'],
+            ['ads-pipeline', 'paid-social', '06-ads/launch-ad-angles.md', 'Build static + 15s UGC Meta ads & policy QA'],
+            ['n8n-pipeline', 'content-ops', '05-distribution/n8n-ops-checklist.md', 'Wire Airtable auto-publishing & KPI reporting']
+          ]
+        },
+        'weekly-content': {
+          label: 'Weekly Organic Content Sprint',
+          chain: [
+            ['research-pipeline', 'audience-trends', '01-research/weekly-outliers.md', 'Mine 10 outlier posts & audience pain points'],
+            ['writing-pipeline', 'social-copy', '03-copy/weekly-posts-humanized.md', 'Draft & humanize IG, LinkedIn & Reels hooks'],
+            ['graphics-pipeline', 'social-carousels', '04-assets/weekly-carousels.md', 'Produce 4:5 carousels, thumbnails & diagrams'],
+            ['video-pipeline', 'shorts', '04-assets/weekly-reels.md', 'Edit 9:16 Shorts/Reels with word-level captions'],
+            ['social-media-pipeline', 'multi-platform', '05-distribution/weekly-schedule.md', 'Adapt natively across IG, LinkedIn, X & WA'],
+            ['seo-pipeline', 'youtube-social-seo', '05-distribution/hashtags-and-search.md', 'Optimize hashtags, YouTube titles & search terms'],
+            ['n8n-pipeline', 'content-ops', '05-distribution/auto-publish-check.md', 'Sync Airtable statuses & schedule publishing']
+          ]
+        },
+        'paid-ads': {
+          label: 'Paid Social & UGC 15s Ad Sprint',
+          chain: [
+            ['research-pipeline', 'competitor-intel', '01-research/ad-library-teardown.md', 'Teardown longest-running Meta/TikTok ads'],
+            ['writing-pipeline', 'scripts-hooks', '03-copy/ad-hooks-and-scripts.md', 'Write 5 testable ad angles & 15s UGC scripts'],
+            ['graphics-pipeline', 'ai-product-shots', '04-assets/static-ad-variants.md', 'Generate Flux/Fal product shots & static ads'],
+            ['video-pipeline', 'shorts', '04-assets/ugc-15s-edits.md', 'Assemble & caption 9:16 / 4:5 UGC video ads'],
+            ['ads-pipeline', 'ugc-video-ads', '06-ads/campaign-and-policy-qa.md', 'Run Meta policy check, UTMs & ad-set build'],
+            ['n8n-pipeline', 'social-reporting', '06-ads/roas-reporting-loop.md', 'Automate daily spend & ROAS kill/scale alerts']
+          ]
+        },
+        'local-gbp': {
+          label: 'Local Business & GBP Growth',
+          chain: [
+            ['seo-pipeline', 'local-gbp', '07-gbp/gbp-audit-and-setup.md', 'Audit GBP categories, NAP, Maps & local keywords'],
+            ['graphics-pipeline', 'social-carousels', '04-assets/gbp-photos-and-offers.md', 'Create geo-tagged branded photos & offer cards'],
+            ['writing-pipeline', 'social-copy', '07-gbp/weekly-posts-and-review-replies.md', 'Draft weekly Google Posts & review reply bank'],
+            ['social-media-pipeline', 'instagram', '05-distribution/local-social-crosspost.md', 'Crosspost local offers to IG & WhatsApp Business'],
+            ['n8n-pipeline', 'social-reporting', '07-gbp/monthly-gbp-report.md', 'Log monthly GBP search keywords, calls & reviews']
+          ]
+        }
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const slugify = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-brand';
+
+      // Accessible validation sync (:user-invalid -> aria-invalid + aria-describedby + live region)
+      const announcer = $('sr-announcer');
+      let announceTimer;
+      const linkError = (el, shown) => {
+        const errorId = el.dataset.error;
+        if (!errorId) return;
+        const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== errorId);
+        if (shown) ids.push(errorId);
+        if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+        else el.removeAttribute('aria-describedby');
+      };
+      const syncAria = (el, announce = false) => {
+        if (!el?.matches?.('input, select, textarea')) return;
+        const invalid = el.matches(':user-invalid');
+        el.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+        linkError(el, invalid);
+        if (invalid && announce && el.dataset.error) {
+          const errEl = document.getElementById(el.dataset.error);
+          if (errEl) {
+            clearTimeout(announceTimer);
+            announceTimer = setTimeout(() => { announcer.textContent = errEl.textContent.trim(); }, 350);
+          }
+        }
+      };
+      document.querySelectorAll('#intake-form input, #intake-form select').forEach((el) => syncAria(el));
+      document.addEventListener('blur', (e) => syncAria(e.target, true), true);
+      document.addEventListener('input', (e) => { if (e.target.hasAttribute?.('aria-invalid')) syncAria(e.target); });
+
+      // Accessible Tabs (roving tabindex + ArrowLeft/Right/Home/End + hidden="until-found" beforematch)
+      const tabs = [...document.querySelectorAll('[role="tab"]')];
+      const panels = tabs.map((t) => document.querySelector(`[aria-labelledby="${t.id}"]`));
+      const selectTab = (targetTab, moveFocus = false) => {
+        tabs.forEach((tab, i) => {
+          const active = tab === targetTab;
+          tab.setAttribute('aria-selected', String(active));
+          tab.tabIndex = active ? 0 : -1;
+          if (active) panels[i].removeAttribute('hidden');
+          else panels[i].setAttribute('hidden', 'until-found');
+        });
+        targetTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        if (moveFocus) targetTab.focus();
+      };
+      tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => selectTab(tab));
+        tab.addEventListener('keydown', (e) => {
+          const map = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 };
+          if (e.key in map) { e.preventDefault(); selectTab(tabs[map[e.key]], true); }
+        });
+        panels[i].addEventListener('beforematch', () => selectTab(tab));
+      });
+
+      // Tone chip toggles
+      document.querySelectorAll('.tone-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          btn.setAttribute('aria-pressed', btn.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+          render();
+        });
+      });
+
+      $('gbpEnabled').addEventListener('change', () => {
+        $('gbp-fields').style.display = $('gbpEnabled').checked ? 'grid' : 'none';
+        render();
+      });
+
+      function getBrandContext() {
+        const name = $('brandName').value.trim() || 'Untitled Brand';
+        const niche = $('niche').value.trim() || 'Brand / Business';
+        const region = $('region').value.trim() || 'India';
+        const tones = [...document.querySelectorAll('.tone-chip[aria-pressed="true"]')].map((b) => b.dataset.tone);
+        const pains = ($('painPoints').value || '').split(',').map((s) => s.trim()).filter(Boolean);
+        return {
+          schema_version: '1.0.0',
+          brand_name: name,
+          slug: slugify(name),
+          niche,
+          region,
+          primary_language: 'en',
+          identity: {
+            one_liner: $('oneLiner').value.trim() || `${name} — ${niche} in ${region}`,
+            core_offer: $('coreOffer').value.trim() || 'Flagship offer / lead magnet',
+            brand_voice: {
+              tone: tones.length ? tones : ['direct', 'warm'],
+              banned_ai_cliches: ['delve', 'tapestry', 'game-changer', 'revolutionize', 'unlock the power of'],
+              reading_level: 'conversational, active voice, short paragraphs'
+            },
+            visual_tokens: {
+              primary_hex: $('primaryHex').value,
+              accent_hex: $('accentHex').value,
+              background_hex: '#FAF8F5'
+            }
+          },
+          audience_personas: [{
+            name: $('persona').value.trim() || 'Primary Buyer Persona',
+            pain_points: pains.length ? pains : ['Generic alternatives', 'Lack of trust/proof']
+          }],
+          channels: {
+            website_url: $('websiteUrl').value.trim() || 'https://example.com',
+            instagram: $('instagram').value.trim() || '@handle',
+            linkedin: $('linkedin').value.trim() || 'linkedin.com/company/handle',
+            whatsapp_business: $('whatsapp').value.trim() || '+91-XXXXXXXXXX',
+            google_business_profile: {
+              enabled: $('gbpEnabled').checked,
+              primary_category: $('gbpCategory').value.trim() || niche,
+              service_area: region,
+              weekly_post_day: $('gbpPostDay').value,
+              review_reply_sla_hours: 24
+            }
+          },
+          kpis: {
+            north_star_metric: $('northStar').value.trim() || 'Qualified Leads / Bookings per Week',
+            target_hook_hold_rate_pct: 35,
+            target_roas: 3.0,
+            target_gbp_rating: 4.8
+          }
+        };
+      }
+
+      function buildCalendarRows(ctx) {
+        return [
+          ['POST-001', 'Instagram', 'Carousel (4:5)', `Why ${ctx.niche} in ${ctx.region} feels generic — and how ${ctx.brand_name} fixes it`, 'graphics + writing', 'Draft'],
+          ['POST-002', 'LinkedIn', 'Founder Post + Diagram', `Behind the scenes: how we built ${ctx.brand_name}'s core offer`, 'writing + graphics', 'Draft'],
+          ['POST-003', 'IG / YT Shorts', 'Reel (9:16 30s)', `15-second proof: ${ctx.identity.core_offer}`, 'video + animation', 'Draft'],
+          ['POST-004', 'Google Business Profile', `Weekly Offer (${ctx.channels.google_business_profile.weekly_post_day})`, `New in ${ctx.region}: ${ctx.identity.core_offer}`, 'seo (local-gbp)', 'Draft'],
+          ['POST-005', 'Meta Ads', 'UGC 15s Video Ad', `Stop settling for ${ctx.audience_personas[0].pain_points[0]}`, 'ads + video', 'Draft'],
+          ['POST-006', 'WhatsApp Business', 'Broadcast Card', `VIP local drop from ${ctx.brand_name} — reply YES`, 'social + graphics', 'Draft']
+        ];
+      }
+
+      function buildN8nJson(ctx) {
+        return {
+          name: `${ctx.brand_name} — Brand OS Content Ops`,
+          nodes: [
+            { id: 'trigger', name: 'Schedule Trigger (Every 4h)', type: 'n8n-nodes-base.scheduleTrigger', typeVersion: 1.2, position: [220, 300], parameters: { rule: { interval: [{ field: 'hours', hoursInterval: 4 }] } } },
+            { id: 'airtable', name: `Fetch Scheduled Posts (${ctx.slug})`, type: 'n8n-nodes-base.airtable', typeVersion: 2.1, position: [480, 300], parameters: { operation: 'search', filterByFormula: "{Status}='Scheduled'" } },
+            { id: 'switch', name: 'Route by Platform (IG / LI / GBP / WA)', type: 'n8n-nodes-base.switch', typeVersion: 3.2, position: [740, 300], parameters: {} },
+            { id: 'publish', name: 'Publish Webhook', type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: [1020, 300], parameters: { method: 'POST', url: 'https://api.example.com/publish' } },
+            { id: 'update', name: 'Mark Published in Airtable', type: 'n8n-nodes-base.airtable', typeVersion: 2.1, position: [1280, 300], parameters: { operation: 'update' } }
+          ],
+          settings: { executionOrder: 'v1' }
+        };
+      }
+
+      function render() {
+        const ctx = getBrandContext();
+        const wfKey = $('workflow').value;
+        const wf = WORKFLOWS[wfKey];
+
+        $('primaryHex-val').textContent = ctx.identity.visual_tokens.primary_hex.toUpperCase();
+        $('accentHex-val').textContent = ctx.identity.visual_tokens.accent_hex.toUpperCase();
+
+        // Completion percentage
+        const tracked = ['brandName', 'niche', 'region', 'oneLiner', 'coreOffer', 'persona', 'instagram', 'gbpCategory'];
+        const filled = tracked.filter((id) => $(id).value.trim().length > 0).length;
+        $('completion-badge').textContent = `${Math.round((filled / tracked.length) * 100)}% ready`;
+
+        // Header preview strip
+        const initials = ctx.brand_name.split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || 'BO';
+        $('swatch-badge').textContent = initials;
+        $('swatch-badge').style.background = ctx.identity.visual_tokens.primary_hex;
+        $('swatch-badge').style.color = '#FFFFFF';
+        $('swatch-badge').style.borderColor = ctx.identity.visual_tokens.accent_hex;
+        $('preview-title').textContent = ctx.brand_name;
+        $('preview-sub').textContent = `${ctx.niche} · ${ctx.region} · Voice: ${ctx.identity.brand_voice.tone.join(', ')}`;
+        $('preview-pill-wf').textContent = `${wfKey} · ${wf.chain.length} pipelines`;
+
+        // Tab 1: Pipeline chain
+        $('chain-list').innerHTML = wf.chain.map(([repo, track, handoff, desc], idx) => `
+          <li class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] flex flex-wrap items-start justify-between gap-2">
+            <div class="flex items-start gap-2.5 min-w-0">
+              <span class="h-6 w-6 rounded-full text-xs font-semibold flex items-center justify-center shrink-0 bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">${idx + 1}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold flex flex-wrap items-center gap-1.5">
+                  <code class="text-[var(--code-foreground)]">${repo}</code>
+                  <span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">--type ${track}</span>
+                </div>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${desc}</p>
+              </div>
+            </div>
+            <span class="text-xs font-mono text-[var(--muted-foreground)]">brands/${ctx.slug}/${handoff}</span>
+          </li>
+        `).join('');
+
+        // Tab 2: JSON
+        $('json-output').textContent = JSON.stringify(ctx, null, 2);
+
+        // Tab 3: Calendar
+        const rows = buildCalendarRows(ctx);
+        $('calendar-body').innerHTML = rows.map((r) => `
+          <tr>
+            <td class="py-2 px-3 font-mono text-[var(--muted-foreground)] whitespace-nowrap">${r[0]}</td>
+            <td class="py-2 px-3 font-medium whitespace-nowrap">${r[1]}</td>
+            <td class="py-2 px-3 whitespace-nowrap">${r[2]}</td>
+            <td class="py-2 px-3">${r[3]}</td>
+            <td class="py-2 px-3 font-mono text-[var(--muted-foreground)] whitespace-nowrap">${r[4]}</td>
+            <td class="py-2 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">${r[5]}</span></td>
+          </tr>
+        `).join('');
+
+        // Tab 4: CLI
+        $('cli-output').textContent = [
+          `# 1. Initialize workspace in maverick-786/brand-os`,
+          `python3 scripts/brand_os.py init --brand "${ctx.brand_name}" --niche "${ctx.niche}" --region "${ctx.region}"`,
+          ``,
+          `# 2. Generate chained ${wf.label} runbook (${wf.chain.length} pipelines)`,
+          `python3 scripts/brand_os.py run --brand ${ctx.slug} --workflow ${wfKey}`,
+          ``,
+          `# 3. Verify portfolio health & SHA-256 skill lockfiles`,
+          `python3 scripts/brand_os.py dashboard`
+        ].join('\n');
+      }
+
+      function downloadFile(filename, text, mime) {
+        const blob = new Blob([text], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      async function copyText(text, btn, doneLabel) {
+        const prev = btn.textContent;
+        try { await navigator.clipboard.writeText(text); } catch {}
+        btn.textContent = doneLabel;
+        setTimeout(() => { btn.textContent = prev; }, 1600);
+      }
+
+      $('btn-copy-prompt').addEventListener('click', (e) => {
+        const ctx = getBrandContext();
+        const wfKey = $('workflow').value;
+        const prompt = `Use brand-os-orchestrator to run the "${wfKey}" workflow for "${ctx.brand_name}" (${ctx.niche}, ${ctx.region}).\n\nBrand Context JSON:\n\`\`\`json\n${JSON.stringify(ctx, null, 2)}\n\`\`\`\nExecute Stage 1 first, pause at its exit gate for review, and enforce all banned AI cliches.`;
+        copyText(prompt, e.currentTarget, 'Copied Master Prompt');
+      });
+
+      $('btn-copy-json').addEventListener('click', (e) => copyText($('json-output').textContent, e.currentTarget, 'Copied JSON'));
+      $('btn-copy-cli').addEventListener('click', (e) => copyText($('cli-output').textContent, e.currentTarget, 'Copied Commands'));
+
+      $('btn-dl-json').addEventListener('click', () => {
+        const ctx = getBrandContext();
+        downloadFile(`${ctx.slug}-brand-context.json`, JSON.stringify(ctx, null, 2), 'application/json');
+      });
+
+      $('btn-dl-csv').addEventListener('click', () => {
+        const ctx = getBrandContext();
+        const header = 'Post_ID,Platform,Format,Hook_Angle,Pipeline_Owner,Status';
+        const lines = buildCalendarRows(ctx).map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','));
+        downloadFile(`${ctx.slug}-content-calendar.csv`, [header, ...lines].join('\n'), 'text/csv');
+      });
+
+      $('btn-dl-n8n').addEventListener('click', () => {
+        const ctx = getBrandContext();
+        downloadFile(`${ctx.slug}-n8n-content-ops.json`, JSON.stringify(buildN8nJson(ctx), null, 2), 'application/json');
+      });
+
+      $('btn-sample').addEventListener('click', () => {
+        $('brandName').value = 'Kora Brew Coffee';
+        $('niche').value = 'Specialty Coffee Roaster & Cafe';
+        $('region').value = 'Bengaluru, India';
+        $('oneLiner').value = 'Single-estate Chikmagalur pour-overs roasted fresh every morning in Indiranagar.';
+        $('coreOffer').value = 'First Tasting Flight 50% Off + Free Fresh-Grind Weekly Subscription';
+        $('persona').value = 'Founders, designers & remote builders (24–40)';
+        $('northStar').value = '60 walk-in flights & 25 bean subscriptions/week';
+        $('painPoints').value = 'Burnt chain coffee, noisy cafes with weak Wi-Fi, stale supermarket beans';
+        $('websiteUrl').value = 'https://korabrew.in';
+        $('instagram').value = '@korabrew.blr';
+        $('linkedin').value = 'linkedin.com/company/korabrew';
+        $('whatsapp').value = '+91-98450-12345';
+        $('gbpEnabled').checked = true;
+        $('gbp-fields').style.display = 'grid';
+        $('gbpCategory').value = 'Specialty Coffee Shop & Roaster';
+        $('gbpPostDay').value = 'Tuesday';
+        $('primaryHex').value = '#1C1917';
+        $('accentHex').value = '#C2410C';
+        $('form-status').textContent = 'Loaded sample brand: Kora Brew Coffee.';
+        render();
+      });
+
+      $('btn-reset').addEventListener('click', () => {
+        $('intake-form').reset();
+        $('gbp-fields').style.display = 'grid';
+        $('form-status').textContent = 'Form cleared.';
+        setTimeout(() => {
+          document.querySelectorAll('#intake-form input, #intake-form select').forEach((el) => syncAria(el));
+          render();
+        }, 0);
+      });
+
+      $('intake-form').addEventListener('input', render);
+      $('intake-form').addEventListener('change', render);
+      $('intake-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        if (!form.checkValidity()) {
+          const firstBad = form.querySelector(':invalid');
+          form.querySelectorAll('input, select').forEach((el) => syncAria(el));
+          if (firstBad) firstBad.focus();
+          $('form-status').textContent = 'Please fix the highlighted required fields above.';
+          return;
+        }
+        $('form-status').textContent = 'Brand intake validated — all 4 output tabs are ready to export.';
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
