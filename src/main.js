@@ -18,6 +18,7 @@ import {
   signInWithGoogle,
   signOutUser,
 } from './firebase.js';
+import stylesCatalog from '../templates/reel-styles-catalog.json';
 
 const WORKFLOWS = {
   launch: {
@@ -292,6 +293,10 @@ function getFormRecord() {
     gbpEnabled: $('gbpEnabled').checked,
     gbpCategory: $('gbpCategory').value.trim(),
     gbpPostDay: $('gbpPostDay').value,
+    rfAnimationStyle: $('rfAnimationStyle')?.value || 'dark-pixel-grunge',
+    rfReelTemplate: $('rfReelTemplate')?.value || 'split-presenter-listicle',
+    rfCaptionTemplate: $('rfCaptionTemplate')?.value || 'bold-pop',
+    rfGradeLook: $('rfGradeLook')?.value || 'natural',
   };
 }
 
@@ -316,6 +321,10 @@ function loadRecordIntoForm(rec, docId = null) {
   $('gbp-fields').style.display = $('gbpEnabled').checked ? 'grid' : 'none';
   $('gbpCategory').value = rec.gbpCategory || '';
   $('gbpPostDay').value = rec.gbpPostDay || 'Tuesday';
+  if ($('rfAnimationStyle') && rec.rfAnimationStyle) $('rfAnimationStyle').value = rec.rfAnimationStyle;
+  if ($('rfReelTemplate') && rec.rfReelTemplate) $('rfReelTemplate').value = rec.rfReelTemplate;
+  if ($('rfCaptionTemplate') && rec.rfCaptionTemplate) $('rfCaptionTemplate').value = rec.rfCaptionTemplate;
+  if ($('rfGradeLook') && rec.rfGradeLook) $('rfGradeLook').value = rec.rfGradeLook;
   const toneSet = new Set(rec.tones || ['direct', 'warm']);
   document.querySelectorAll('.tone-chip').forEach((btn) => {
     btn.setAttribute('aria-pressed', toneSet.has(btn.dataset.tone) ? 'true' : 'false');
@@ -365,6 +374,13 @@ function getBrandContextJson(rec) {
         weekly_post_day: rec.gbpPostDay,
         review_reply_sla_hours: 24,
       },
+    },
+    reel_factory: {
+      fps: 30,
+      animation_style: rec.rfAnimationStyle,
+      reel_template: rec.rfReelTemplate,
+      caption_template: rec.rfCaptionTemplate,
+      grade_look: rec.rfGradeLook,
     },
     kpis: {
       north_star_metric: rec.northStar || 'Qualified Leads / Bookings per Week',
@@ -953,7 +969,24 @@ document.querySelectorAll('.rf-preset').forEach((btn) => {
   });
 });
 
+function populateStyleSelects() {
+  const fillSelect = (id, items) => {
+    const el = $(id);
+    if (!el || !Array.isArray(items)) return;
+    el.innerHTML = items.map((item) => {
+      const val = typeof item === 'string' ? item : item.id;
+      const label = typeof item === 'string' ? item : (item.name || item.id);
+      return `<option value="${escapeHtml(val)}">${escapeHtml(label)}</option>`;
+    }).join('');
+  };
+  fillSelect('rfAnimationStyle', stylesCatalog.animation_styles);
+  fillSelect('rfReelTemplate', stylesCatalog.reel_templates);
+  fillSelect('rfCaptionTemplate', stylesCatalog.caption_templates);
+  fillSelect('rfGradeLook', stylesCatalog.grade_looks);
+}
+
 $('intake-form').addEventListener('input', render);
 $('intake-form').addEventListener('change', render);
+populateStyleSelects();
 syncKeyUI();
 render();
