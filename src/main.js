@@ -608,19 +608,40 @@ $('intake-form').addEventListener('submit', async (e) => {
   }
 
   const rec = getFormRecord();
+  const firestorePayload = {
+    ownerId: user.uid,
+    brandName: rec.brandName.slice(0, 120),
+    slug: rec.slug.slice(0, 120),
+    niche: rec.niche.slice(0, 120),
+    region: rec.region.slice(0, 120),
+    oneLiner: rec.oneLiner.slice(0, 300),
+    coreOffer: (rec.coreOffer || '').slice(0, 300),
+    workflow: ['launch', 'weekly-content', 'paid-ads', 'local-gbp'].includes(rec.workflow) ? rec.workflow : 'launch',
+    tones: Array.isArray(rec.tones) && rec.tones.length ? rec.tones.slice(0, 8) : ['direct', 'warm'],
+    primaryHex: /^#[0-9a-fA-F]{6}$/.test(rec.primaryHex) ? rec.primaryHex : '#1C1917',
+    accentHex: /^#[0-9a-fA-F]{6}$/.test(rec.accentHex) ? rec.accentHex : '#C2410C',
+    persona: (rec.persona || '').slice(0, 200),
+    northStar: (rec.northStar || '').slice(0, 200),
+    painPoints: (rec.painPoints || '').slice(0, 500),
+    websiteUrl: (rec.websiteUrl || '').slice(0, 300),
+    instagram: (rec.instagram || '').slice(0, 120),
+    linkedin: (rec.linkedin || '').slice(0, 200),
+    whatsapp: (rec.whatsapp || '').slice(0, 60),
+    gbpEnabled: Boolean(rec.gbpEnabled),
+    gbpCategory: (rec.gbpCategory || '').slice(0, 120),
+    gbpPostDay: (rec.gbpPostDay || 'Tuesday').slice(0, 20),
+  };
   try {
     if (currentDocId) {
       const ref = doc(db, 'brands', currentDocId);
       await updateDoc(ref, {
-        ...rec,
-        ownerId: user.uid,
+        ...firestorePayload,
         updatedAt: serverTimestamp(),
       });
       $('form-status').textContent = `Updated "${rec.brandName}".`;
     } else {
       const docRef = await addDoc(collection(db, 'brands'), {
-        ...rec,
-        ownerId: user.uid,
+        ...firestorePayload,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
