@@ -1,23 +1,35 @@
 {
   "schema_version": "1.0.0",
-  "source": "uploaded logo image (1024x1024 PNG)",
+  "source": "maverick-786/oneness-alchemy-website + uploaded logo PNG",
   "brand_name": "Oneness Alchemy",
   "slug": "oneness-alchemy",
-  "niche": "Holistic Wellness / Transformation",
-  "region": "India",
+  "founder": "Kusumaa Kanumuri (M.A. Psychology, BCPA Life Member, Complex IFS OM School NY, Certified Inner Child Healing Coach)",
+  "niche": "Trauma-Informed Holistic Healing & Life Coaching",
+  "region": "Hyderabad & Urban India + Global NRI Diaspora (US, UK, UAE, Europe, Singapore, Australia)",
   "primary_language": "en",
   "identity": {
-    "one_liner": "HEAL · ALIGN · MANIFEST",
+    "one_liner": "A rare bridge between psychological rigor (M.A. Psychology, Complex IFS) and warm holistic healing — HEAL · ALIGN · MANIFEST.",
     "taglines": [
-      "HEAL · ALIGN · MANIFEST"
+      "HEAL · ALIGN · MANIFEST",
+      "A Transformative Journey Towards Healing & Self-Discovery"
     ],
-    "core_offer": "",
+    "core_offer": "Complimentary 30-min video intro call · 1:1 sessions ₹2,500 / $45 · 6-session pack ₹13,500 / $240 · Free 7-Day Inner Child & Nervous System Reset Guide",
+    "services": [
+      "Inner Child Healing",
+      "Trauma Recovery",
+      "Narcissistic Abuse Recovery",
+      "Inner Critic Work",
+      "Conscious Parenting",
+      "Mindfulness",
+      "Manifestation"
+    ],
     "brand_voice": {
       "tone": [
         "warm",
         "editorial-luxury",
         "direct"
       ],
+      "cta": "Book a Free 30-Min Session: calendly.com/onenessalchemy/30min",
       "banned_ai_cliches": [
         "delve",
         "tapestry",
@@ -25,12 +37,20 @@
         "revolutionize",
         "unlock the power of"
       ],
-      "never_say": [],
+      "never_say": [
+        "limited time offer",
+        "act now",
+        "countdown",
+        "urgent",
+        "instant cure"
+      ],
       "caption_rules": [
+        "Trauma-informed, calm, non-judgmental, emotionally safe — zero urgency gimmicks or hype",
+        "Include psychological grounding alongside compassionate holistic guidance",
         "Meta: max 2,200 chars and max 5 hashtags",
         "LinkedIn: max 3,000 chars and never \"link in bio\""
       ],
-      "reading_level": "conversational, active voice, grounded and serene"
+      "reading_level": "calm, compassionate, grounded, clear active voice"
     },
     "visual_tokens": {
       "primary_hex": "#58406F",
@@ -45,9 +65,15 @@
         "#FCF4E9",
         "#716571"
       ],
+      "palette_alt_v2": [
+        "#163832",
+        "#9E4A36",
+        "#B6862C",
+        "#FAF5EE"
+      ],
       "fonts": [
         "Playfair Display",
-        "Montserrat"
+        "Jost"
       ],
       "logo": {
         "corner": "top-left",
@@ -59,6 +85,35 @@
       "logo_sha256": "9f3db57eceae8a90de2de576720d93270eab0beadca97bbbbeae205ae53818f7",
       "motif": "Gold line-art phoenix rising inside a royal purple circular emblem with a 4-point star above"
     }
+  },
+  "audience_personas": [
+    {
+      "name": "Adults (24–48) in urban India & global Indian diaspora",
+      "pain_points": [
+        "Childhood emotional wounds",
+        "Harsh inner critic & burnout",
+        "Narcissistic relational dynamics",
+        "Feeling stuck despite high achievement",
+        "Conscious parenting struggles"
+      ]
+    }
+  ],
+  "channels": {
+    "website_url": "https://onenessalchemy.in",
+    "booking_url": "https://calendly.com/onenessalchemy/30min",
+    "instagram": "@onenessalchemy",
+    "whatsapp_business": "+91-93926-75156",
+    "google_business_profile": {
+      "enabled": true,
+      "primary_category": "Life Coach / Holistic Wellness Center",
+      "service_area": "Hyderabad, India (Online Global)",
+      "weekly_post_day": "Wednesday",
+      "review_reply_sla_hours": 24
+    }
+  },
+  "kpis": {
+    "north_star_metric": "Complimentary 30-min Calendly intro calls & WhatsApp inquiries per week",
+    "proof_points": "151+ lives touched · M.A. Psychology · BCPA Life Member · Complex IFS (OM School NY)"
   },
   "reel_factory": {
     "fps": 30,
