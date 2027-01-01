@@ -985,8 +985,245 @@ function populateStyleSelects() {
   fillSelect('rfGradeLook', stylesCatalog.grade_looks);
 }
 
+const SECRETS_STORAGE = 'brand_os_secrets_vault_v1';
+const SECRET_GROUPS = [
+  {
+    title: 'AI & Workflow Runner',
+    items: [
+      { key: 'RS_GEMINI_API_KEY', label: 'Gemini API Key', hint: 'Shared by Brand OS one-click runner & Reel Factory AI posters/covers', secret: true },
+    ],
+  },
+  {
+    title: 'Instagram & Meta Publishing',
+    items: [
+      { key: 'RS_IG_APP_ID', label: 'Meta App ID', hint: 'Non-secret app identifier', secret: false },
+      { key: 'RS_IG_APP_SECRET', label: 'Meta App Secret', hint: 'Renew before 5 Feb 2027 (Keychain: reel-studio-meta / app-secret)', secret: true },
+      { key: 'RS_IG_TOKEN_NIA_HYDERABAD', label: 'IG Token — NIA Hyderabad', hint: 'Long-lived token (Keychain: reel-studio-instagram / nia-hyderabad)', secret: true },
+      { key: 'RS_IG_TOKEN_THE_WEEKENDER_EDIT', label: 'IG Token — The Weekender Edit', hint: 'Optional', secret: true },
+      { key: 'RS_IG_TOKEN_TYA_CLUB', label: 'IG Token — TYA Club', hint: 'Optional', secret: true },
+      { key: 'RS_IG_TOKEN_HERMES_CAKES_AND_MORE', label: 'IG Token — Hermes Cakes', hint: 'Optional', secret: true },
+    ],
+  },
+  {
+    title: 'Media Host (FTPS for Instagram)',
+    items: [
+      { key: 'RS_MEDIA_FTP_HOST', label: 'FTPS Host', hint: 'Hostname for public image staging', secret: false },
+      { key: 'RS_MEDIA_FTP_USER', label: 'FTPS Username', hint: 'Account username', secret: false },
+      { key: 'RS_MEDIA_FTP_DIR', label: 'FTPS Directory', hint: 'Remote upload folder', secret: false },
+      { key: 'RS_MEDIA_BASE_URL', label: 'Public HTTPS Base URL', hint: 'URL Instagram reads photos from', secret: false },
+      { key: 'RS_MEDIA_FTP_PASSWORD', label: 'FTPS Password', hint: 'Keychain: reel-studio-ftp / media', secret: true },
+    ],
+  },
+  {
+    title: 'Stock Footage, Automation & Safety',
+    items: [
+      { key: 'RS_PEXELS_KEY', label: 'Pexels API Key', hint: 'Optional stock footage', secret: true },
+      { key: 'RS_PIXABAY_KEY', label: 'Pixabay API Key', hint: 'Optional stock footage', secret: true },
+      { key: 'N8N_PUBLISH_WEBHOOK_URL', label: 'n8n Publish Webhook URL', hint: 'Optional auto-publishing glue', secret: true },
+      { key: 'RS_NO_POST', label: 'Safety Posting Lock (1 = OFF)', hint: 'Keep 1 on test machines; 0 enables live posting', secret: false, defaultValue: '1' },
+    ],
+  },
+];
+
+function loadSecretsMap() {
+  try {
+    const raw = localStorage.getItem(SECRETS_STORAGE);
+    const map = raw ? JSON.parse(raw) : {};
+    const runnerKey = getApiKey();
+    if (runnerKey && !map.RS_GEMINI_API_KEY) map.RS_GEMINI_API_KEY = runnerKey;
+    return map;
+  } catch {
+    return {};
+  }
+}
+
+function saveSecretsMap(map) {
+  try { localStorage.setItem(SECRETS_STORAGE, JSON.stringify(map)); } catch {}
+  if (map.RS_GEMINI_API_KEY) {
+    try { localStorage.setItem(API_KEY_STORAGE, map.RS_GEMINI_API_KEY); } catch {}
+    syncKeyUI();
+  }
+}
+
+function renderSecretsConsole() {
+  const container = $('secrets-groups');
+  if (!container) return;
+  const map = loadSecretsMap();
+  let configured = 0;
+  let total = 0;
+  container.innerHTML = SECRET_GROUPS.map((g) => {
+    const rows = g.items.map((item) => {
+      total++;
+      const val = map[item.key] ?? item.defaultValue ?? '';
+      const hasVal = String(val).trim().length > 0;
+      if (hasVal) configured++;
+      return `
+        <div class="secret-row">
+          <div class="secret-meta">
+            <label for="sec-${item.key}" style="font-size:0.8rem;font-weight:600">${escapeHtml(item.label)}</label>
+            <code style="font-size:0.68rem;color:var(--muted)">${escapeHtml(item.key)}</code>
+            <span class="muted" style="font-size:0.7rem">${escapeHtml(item.hint)}</span>
+          </div>
+          <input id="sec-${item.key}" data-secret-key="${escapeHtml(item.key)}" type="${item.secret ? 'password' : 'text'}" autocomplete="off" value="${escapeHtml(val)}" placeholder="${item.secret ? 'Not set' : 'Optional'}" class="field-input" style="font-size:0.8rem;padding:0.38rem 0.6rem" />
+          <div style="display:flex;align-items:center;gap:0.35rem">
+            ${item.secret ? `<button type="button" class="btn btn-sm btn-toggle-vis" data-target="sec-${item.key}">Show</button>` : ''}
+            <span class="status-pill" data-state="${hasVal ? 'done' : 'idle'}">${hasVal ? 'Set' : 'Missing'}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+    return `<div class="secret-group"><h3 style="font-size:0.85rem">${escapeHtml(g.title)}</h3>${rows}</div>`;
+  }).join('');
+
+  $('secrets-summary-badge').textContent = `${configured}/${total} configured`;
+  container.querySelectorAll('.btn-toggle-vis').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const inp = $(btn.dataset.target);
+      if (!inp) return;
+      const showing = inp.type === 'text';
+      inp.type = showing ? 'password' : 'text';
+      btn.textContent = showing ? 'Show' : 'Hide';
+    });
+  });
+}
+
+function collectSecretsFromInputs() {
+  const map = {};
+  document.querySelectorAll('[data-secret-key]').forEach((inp) => {
+    const val = inp.value.trim();
+    if (val) map[inp.dataset.secretKey] = val;
+  });
+  return map;
+}
+
+function b64(buf) {
+  return btoa(String.fromCharCode(...new Uint8Array(buf)));
+}
+function unb64(str) {
+  return Uint8Array.from(atob(str), (c) => c.charCodeAt(0));
+}
+
+async function deriveVaultKey(passphrase, salt) {
+  const enc = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+$('btn-save-secrets')?.addEventListener('click', () => {
+  const map = collectSecretsFromInputs();
+  saveSecretsMap(map);
+  renderSecretsConsole();
+  $('secrets-status').textContent = `Saved ${Object.keys(map).length} values locally in this browser (synced Gemini key to workflow runner).`;
+});
+
+$('btn-wipe-secrets')?.addEventListener('click', () => {
+  try {
+    localStorage.removeItem(SECRETS_STORAGE);
+    localStorage.removeItem(API_KEY_STORAGE);
+  } catch {}
+  $('api-key-input').value = '';
+  syncKeyUI();
+  renderSecretsConsole();
+  $('secrets-status').textContent = 'Wiped all stored secrets from this browser.';
+});
+
+$('btn-dl-env')?.addEventListener('click', () => {
+  const map = collectSecretsFromInputs();
+  saveSecretsMap(map);
+  const lines = ['# Generated by Brand OS Admin Secrets Console — NEVER commit this file to Git.'];
+  for (const [k, v] of Object.entries(map)) lines.push(`${k}=${v}`);
+  if (!('RS_NO_POST' in map)) lines.push('RS_NO_POST=1');
+  downloadFile('reel-factory.env', lines.join('\n') + '\n', 'text/plain');
+  $('secrets-status').textContent = 'Downloaded .env file — place it next to docker-compose.yml as .env.';
+});
+
+$('btn-dl-keychain')?.addEventListener('click', () => {
+  const lines = [
+    '#!/usr/bin/env bash',
+    '# Optional macOS Keychain setup for native Reel Factory (prompts securely without echoing).',
+    'set -euo pipefail',
+    'echo "1) Meta app secret (reel-studio-meta / app-secret)"',
+    'security add-generic-password -U -s reel-studio-meta -a app-secret -w',
+    'echo "2) Instagram token for nia-hyderabad"',
+    'security add-generic-password -U -s reel-studio-instagram -a nia-hyderabad -w',
+    'echo "3) FTPS media host password"',
+    'security add-generic-password -U -s reel-studio-ftp -a media -w',
+    'echo "4) Gemini API key (optional posters/covers)"',
+    'security add-generic-password -U -s reel-studio-gemini -a api-key -w',
+    'echo "Done. All 4 Keychain entries updated."',
+  ];
+  downloadFile('load-keychain.sh', lines.join('\n') + '\n', 'text/x-shellscript');
+  $('secrets-status').textContent = 'Downloaded load-keychain.sh (contains zero secrets; prompts securely on macOS).';
+});
+
+$('btn-export-vault')?.addEventListener('click', async () => {
+  const pass = $('vault-passphrase').value;
+  if (!pass || pass.length < 8) {
+    $('vault-passphrase').focus();
+    $('secrets-status').textContent = 'Enter a master passphrase (at least 8 characters) to encrypt the vault.';
+    return;
+  }
+  const map = collectSecretsFromInputs();
+  saveSecretsMap(map);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveVaultKey(pass, salt);
+  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(map)));
+  const payload = { version: 1, cipher: 'AES-256-GCM', kdf: 'PBKDF2-SHA256-120000', salt: b64(salt), iv: b64(iv), data: b64(cipher) };
+  downloadFile('brand-os-secrets.vault.json', JSON.stringify(payload, null, 2), 'application/json');
+  $('secrets-status').textContent = 'Exported AES-256-GCM encrypted vault. Store it safely in Drive/USB and keep your passphrase separate.';
+});
+
+$('vault-import-file')?.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  const text = await file.text();
+  try {
+    if (text.trim().startsWith('{')) {
+      const payload = JSON.parse(text);
+      if (!payload.data || !payload.salt || !payload.iv) throw new Error('Invalid vault format.');
+      const pass = $('vault-passphrase').value;
+      if (!pass) {
+        $('vault-passphrase').focus();
+        $('secrets-status').textContent = 'Enter the master passphrase above first, then import the encrypted vault again.';
+        return;
+      }
+      const key = await deriveVaultKey(pass, unb64(payload.salt));
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(payload.iv) }, key, unb64(payload.data));
+      const map = JSON.parse(new TextDecoder().decode(plain));
+      saveSecretsMap(map);
+      renderSecretsConsole();
+      $('secrets-status').textContent = `Decrypted and imported ${Object.keys(map).length} secrets into this browser.`;
+    } else {
+      const map = loadSecretsMap();
+      let count = 0;
+      text.split(/\r?\n/).forEach((line) => {
+        const s = line.trim();
+        if (!s || s.startsWith('#') || !s.includes('=')) return;
+        const idx = s.indexOf('=');
+        const k = s.slice(0, idx).trim();
+        const v = s.slice(idx + 1).trim();
+        if (k && v) { map[k] = v; count++; }
+      });
+      saveSecretsMap(map);
+      renderSecretsConsole();
+      $('secrets-status').textContent = `Imported ${count} entries from .env into this browser.`;
+    }
+  } catch (err) {
+    $('secrets-status').textContent = `Import failed: ${err?.message || 'wrong passphrase or invalid file'}`;
+  }
+});
+
 $('intake-form').addEventListener('input', render);
 $('intake-form').addEventListener('change', render);
 populateStyleSelects();
 syncKeyUI();
+renderSecretsConsole();
 render();
