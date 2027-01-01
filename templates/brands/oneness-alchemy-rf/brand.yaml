@@ -1,0 +1,35 @@
+slug: oneness-alchemy
+name: Oneness Alchemy
+category: Holistic Wellness / Transformation
+logo_sha256: 9f3db57eceae8a90de2de576720d93270eab0beadca97bbbbeae205ae53818f7
+fps: 30
+colours:
+- '#58406F'
+- '#603C84'
+- '#977BB1'
+- '#D9B87E'
+- '#FCF4E9'
+- '#716571'
+fonts:
+- Playfair Display
+- Montserrat
+logo:
+  corner: top-left
+  max_width_pct: 18.0
+  margin_pct: 4.0
+  show: all
+  shadow: true
+text:
+  max_chars_per_line: 28
+  safe_margin_pct: 8.0
+never:
+- delve
+- tapestry
+- game-changer
+- revolutionize
+- unlock the power of
+taglines:
+- HEAL · ALIGN · MANIFEST
+caption_rules:
+- 'Meta: max 2,200 chars and max 5 hashtags'
+- 'LinkedIn: max 3,000 chars and never "link in bio"'

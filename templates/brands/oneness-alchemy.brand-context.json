@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.0.0",
+  "source": "uploaded logo image (1024x1024 PNG)",
+  "brand_name": "Oneness Alchemy",
+  "slug": "oneness-alchemy",
+  "niche": "Holistic Wellness / Transformation",
+  "region": "India",
+  "primary_language": "en",
+  "identity": {
+    "one_liner": "HEAL · ALIGN · MANIFEST",
+    "taglines": [
+      "HEAL · ALIGN · MANIFEST"
+    ],
+    "core_offer": "",
+    "brand_voice": {
+      "tone": [
+        "warm",
+        "editorial-luxury",
+        "direct"
+      ],
+      "banned_ai_cliches": [
+        "delve",
+        "tapestry",
+        "game-changer",
+        "revolutionize",
+        "unlock the power of"
+      ],
+      "never_say": [],
+      "caption_rules": [
+        "Meta: max 2,200 chars and max 5 hashtags",
+        "LinkedIn: max 3,000 chars and never \"link in bio\""
+      ],
+      "reading_level": "conversational, active voice, grounded and serene"
+    },
+    "visual_tokens": {
+      "primary_hex": "#58406F",
+      "secondary_hex": "#977BB1",
+      "accent_hex": "#D9B87E",
+      "background_hex": "#FCF4E9",
+      "palette": [
+        "#58406F",
+        "#603C84",
+        "#977BB1",
+        "#D9B87E",
+        "#FCF4E9",
+        "#716571"
+      ],
+      "fonts": [
+        "Playfair Display",
+        "Montserrat"
+      ],
+      "logo": {
+        "corner": "top-left",
+        "max_width_pct": 18.0,
+        "margin_pct": 4.0,
+        "show": "all",
+        "shadow": true
+      },
+      "logo_sha256": "9f3db57eceae8a90de2de576720d93270eab0beadca97bbbbeae205ae53818f7",
+      "motif": "Gold line-art phoenix rising inside a royal purple circular emblem with a 4-point star above"
+    }
+  },
+  "reel_factory": {
+    "fps": 30,
+    "default_platform": "both",
+    "caption_template": "clean-lower",
+    "grade_look": "cinematic",
+    "text": {
+      "max_chars_per_line": 28,
+      "safe_margin_pct": 8.0
+    }
+  }
+}
