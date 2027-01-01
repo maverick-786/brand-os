@@ -1,0 +1,7 @@
+Post_ID,Publish_Date,Platform,Format,Pillar,Hook_Angle,Status,Pipeline_Owner,Asset_Path,Copy_Path,CTA,UTM_Campaign,Hook_Hold_Pct,Saves,Shares,CTR_Pct,Spend_INR,ROAS,GBP_Actions,Notes
+POST-001,2027-01-05,Instagram,Carousel (9:16 / 4:5),Brand Story,Why 90% of local brands blend in,Draft,graphics-pipeline + writing-pipeline,04-assets/post-001/,03-copy/post-001.md,DM 'GUIDE' for link,launch_q1,,,,,,,
+POST-002,2027-01-06,LinkedIn,Founder Post + Diagram,Authority,The exact 3-step system we use,Draft,writing-pipeline + graphics-pipeline,04-assets/post-002/,03-copy/post-002.md,Comment 'PLAYBOOK',launch_q1,,,,,,,
+POST-003,2027-01-07,Instagram/YT Shorts,Reel (9:16 30s),Proof / Demo,Watch this 15-second transformation,Draft,video-pipeline + animation-pipeline,04-assets/post-003/,03-copy/post-003.md,Link in bio,launch_q1,,,,,,,
+POST-004,2027-01-08,Google Business Profile,Weekly Offer Post,Local Discovery,New this week in your neighborhood,Draft,seo-pipeline (local-gbp),04-assets/post-004/,07-gbp/post-004.md,Book / Call Now,gbp_weekly,,,,,,,
+POST-005,2027-01-09,Meta Ads,UGC 15s Video Ad,Paid Acquisition,Stop wasting money on X — try Y,Draft,ads-pipeline + video-pipeline,06-ads/ad-001/,06-ads/ad-001-copy.md,Shop / Book Now,meta_ugc_q1,,,,,,,
+POST-006,2027-01-10,WhatsApp Business,Broadcast Card,Retention,VIP weekend offer for regulars,Draft,social-media-pipeline + graphics-pipeline,04-assets/post-006/,03-copy/post-006.md,Reply YES to reserve,wa_vip_q1,,,,,,,

@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0.0",
+  "brand_name": "{{BRAND_NAME}}",
+  "slug": "{{SLUG}}",
+  "niche": "{{NICHE}}",
+  "region": "{{REGION}}",
+  "primary_language": "en",
+  "secondary_languages": [],
+  "identity": {
+    "one_liner": "Replace with a crisp 1-sentence positioning statement.",
+    "value_proposition": "What measurable outcome do you deliver better than anyone else?",
+    "core_offer": "Flagship product/service, price anchor, and risk-reversal guarantee.",
+    "brand_voice": {
+      "tone": ["direct", "warm", "evidence-backed"],
+      "banned_ai_cliches": ["delve", "tapestry", "game-changer", "revolutionize", "unlock the power of"],
+      "reading_level": "conversational, active voice, short paragraphs"
+    },
+    "visual_tokens": {
+      "primary_hex": "#111827",
+      "accent_hex": "#EA580C",
+      "background_hex": "#FAF8F5",
+      "heading_font": "Inter / Fraunces",
+      "body_font": "Inter"
+    }
+  },
+  "audience_personas": [
+    {
+      "name": "Primary Buyer Persona",
+      "pain_points": ["Key frustration #1", "Key frustration #2"],
+      "desired_outcome": "What success looks like in 30 days",
+      "top_objections": ["Price", "Trust / proof", "Time to see results"]
+    }
+  ],
+  "channels": {
+    "website_url": "https://example.com",
+    "instagram": "@handle",
+    "linkedin": "https://linkedin.com/company/handle",
+    "x_threads": "@handle",
+    "youtube": "@handle",
+    "whatsapp_business": "+91-XXXXXXXXXX",
+    "google_business_profile": {
+      "enabled": true,
+      "primary_category": "Replace with exact GBP primary category",
+      "service_area": "{{REGION}}",
+      "weekly_post_day": "Tuesday",
+      "review_reply_sla_hours": 24
+    }
+  },
+  "kpis": {
+    "north_star_metric": "Qualified Leads / Bookings per Week",
+    "target_hook_hold_rate_pct": 35,
+    "target_roas": 3.0,
+    "target_gbp_rating": 4.8
+  }
+}

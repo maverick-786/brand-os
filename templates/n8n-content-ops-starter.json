@@ -1,0 +1,91 @@
+{
+  "name": "Brand OS — Content Ops Auto-Publisher & KPI Logger",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 4 }]
+        }
+      },
+      "id": "trigger-schedule",
+      "name": "Schedule Trigger (Every 4h)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": { "__rl": true, "mode": "id", "value": "REPLACE_AIRTABLE_BASE_ID" },
+        "table": { "__rl": true, "mode": "name", "value": "Content Calendar" },
+        "filterByFormula": "{Status}='Scheduled'"
+      },
+      "id": "airtable-fetch",
+      "name": "Fetch Scheduled Posts (Airtable)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            { "conditions": { "string": [{ "value1": "={{ $json.Platform }}", "value2": "Instagram" }] }, "outputKey": "instagram" },
+            { "conditions": { "string": [{ "value1": "={{ $json.Platform }}", "value2": "LinkedIn" }] }, "outputKey": "linkedin" },
+            { "conditions": { "string": [{ "value1": "={{ $json.Platform }}", "value2": "Google Business Profile" }] }, "outputKey": "gbp" },
+            { "conditions": { "string": [{ "value1": "={{ $json.Platform }}", "value2": "WhatsApp Business" }] }, "outputKey": "whatsapp" }
+          ]
+        }
+      },
+      "id": "route-platform",
+      "name": "Route by Platform",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.example.com/publish-webhook",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ post_id: $json.Post_ID, platform: $json.Platform, copy_path: $json.Copy_Path, asset_path: $json.Asset_Path }) }}"
+      },
+      "id": "publish-webhook",
+      "name": "Publish via Channel Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1020, 300]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": { "__rl": true, "mode": "id", "value": "REPLACE_AIRTABLE_BASE_ID" },
+        "table": { "__rl": true, "mode": "name", "value": "Content Calendar" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": { "id": "={{ $json.id }}", "Status": "Published" }
+        }
+      },
+      "id": "airtable-mark-published",
+      "name": "Mark Published in Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [1280, 300]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger (Every 4h)": { "main": [[{ "node": "Fetch Scheduled Posts (Airtable)", "type": "main", "index": 0 }]] },
+    "Fetch Scheduled Posts (Airtable)": { "main": [[{ "node": "Route by Platform", "type": "main", "index": 0 }]] },
+    "Route by Platform": {
+      "main": [
+        [{ "node": "Publish via Channel Webhook", "type": "main", "index": 0 }],
+        [{ "node": "Publish via Channel Webhook", "type": "main", "index": 0 }],
+        [{ "node": "Publish via Channel Webhook", "type": "main", "index": 0 }],
+        [{ "node": "Publish via Channel Webhook", "type": "main", "index": 0 }]
+      ]
+    },
+    "Publish via Channel Webhook": { "main": [[{ "node": "Mark Published in Airtable", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
