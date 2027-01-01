@@ -60,6 +60,35 @@ class TestBrandOS(unittest.TestCase):
             if test_dir.exists():
                 shutil.rmtree(test_dir)
 
+    def test_brand_bridge_and_reel_factory_templates(self) -> None:
+        import brand_bridge  # noqa: E402
+
+        rules = json.loads((ROOT / "templates/platform-rules.json").read_text(encoding="utf-8"))
+        self.assertEqual(rules["fps"], 30)
+        self.assertEqual(rules["platforms"]["meta"]["max_hashtags"], 5)
+        self.assertEqual(rules["platforms"]["linkedin"]["reel"]["height"], 1350)
+
+        catalog = json.loads((ROOT / "templates/reel-styles-catalog.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(catalog["animation_styles"]), 18)
+        self.assertGreaterEqual(len(catalog["reel_templates"]), 4)
+
+        for slug in ("nia-hyderabad", "the-weekender-edit", "tya-club", "hermes-cakes-and-more"):
+            ctx = json.loads((ROOT / "templates/brands" / f"{slug}.brand-context.json").read_text(encoding="utf-8"))
+            self.assertEqual(ctx["slug"], slug)
+            yaml_text = brand_bridge.dump_brand_yaml(ctx)
+            roundtrip = brand_bridge.parse_brand_yaml(yaml_text)
+            self.assertEqual(roundtrip["slug"], slug)
+            self.assertEqual(roundtrip["reel_factory"]["fps"], 30)
+
+        # Platform word checks
+        cta = "Visit as our guest: www.hyderabad.networkinaction.info"
+        self.assertEqual(brand_bridge.check_words("meta", f"Great morning.\n{cta}\n#a #b #c #d #e", cta=cta), [])
+        bad_meta = brand_bridge.check_words("meta", "#1 #2 #3 #4 #5 #6", cta=cta)
+        self.assertTrue(any("hashtags" in e for e in bad_meta))
+        self.assertTrue(any("missing required CTA" in e for e in bad_meta))
+        bad_li = brand_bridge.check_words("linkedin", "Check link in bio now!", never_say=["chapter"])
+        self.assertTrue(any("link in bio" in e for e in bad_li))
+
 
 if __name__ == "__main__":
     unittest.main()

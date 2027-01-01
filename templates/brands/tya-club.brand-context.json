@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0.0",
+  "source": "reel-factory/brands/tya-club/brand.yaml",
+  "brand_name": "TYA Club",
+  "slug": "tya-club",
+  "niche": "Brand / Community",
+  "region": "India",
+  "primary_language": "en",
+  "identity": {
+    "one_liner": "Where skills become confidence.",
+    "taglines": [
+      "Where skills become confidence.",
+      "Learn. Try. Own.",
+      "Preparing young adults to face the future."
+    ],
+    "core_offer": "",
+    "brand_voice": {
+      "tone": [
+        "direct",
+        "evidence-backed"
+      ],
+      "banned_ai_cliches": [
+        "delve",
+        "tapestry",
+        "game-changer",
+        "revolutionize",
+        "unlock the power of"
+      ],
+      "never_say": [],
+      "caption_rules": [
+        "Write TYA Club, never T.Y.A.",
+        "No invented numbers or results",
+        "No white text on coral"
+      ],
+      "reading_level": "conversational, active voice, short paragraphs"
+    },
+    "visual_tokens": {
+      "primary_hex": "#1A1D1C",
+      "secondary_hex": "#FFC72C",
+      "accent_hex": "#FFF8EC",
+      "palette": [
+        "#1A1D1C",
+        "#FFC72C",
+        "#FFF8EC",
+        "#FF6A3D",
+        "#CC4216"
+      ],
+      "fonts": [
+        "Permanent Marker",
+        "DM Sans",
+        "Kalam"
+      ],
+      "logo": {
+        "corner": "top-right",
+        "max_width_pct": 15.0,
+        "margin_pct": 4.0,
+        "show": "always",
+        "shadow": true
+      },
+      "logo_sha256": "ce07f560621c849a5757094d05f428c6977c9874ba90145a5dad5b02836a5a71"
+    }
+  },
+  "reel_factory": {
+    "fps": 30,
+    "default_platform": "both",
+    "caption_template": "bold-pop",
+    "text": {
+      "max_chars_per_line": "null",
+      "safe_margin_pct": 8.0
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "schema_version": "1.0.0",
+  "source": "reel-factory/src/reel_studio/platforms.py (b14b20c)",
+  "fps": 30,
+  "video_max_mb": 500,
+  "small_copy_max_mb": 10,
+  "facebook_warn_seconds": 90,
+  "loudness_lufs": -14,
+  "message_card_max_words": 6,
+  "platforms": {
+    "meta": {
+      "label": "Meta (Instagram, Facebook)",
+      "reel": {
+        "aspect": "9:16",
+        "width": 1080,
+        "height": 1920
+      },
+      "post": {
+        "aspect": "4:5",
+        "width": 1080,
+        "height": 1350
+      },
+      "carousel": {
+        "max_slides": 20,
+        "format": "jpg",
+        "aspect_range": [
+          0.8,
+          1.91
+        ]
+      },
+      "max_chars": 2200,
+      "max_hashtags": 5,
+      "auto_post_supported": true,
+      "default_skills": [
+        "ig-reel",
+        "ig-caption",
+        "ghost"
+      ]
+    },
+    "linkedin": {
+      "label": "LinkedIn",
+      "reel": {
+        "aspect": "4:5",
+        "width": 1080,
+        "height": 1350,
+        "note": "re-rendered, not cropped"
+      },
+      "post": {
+        "aspect": "4:5",
+        "width": 1080,
+        "height": 1350
+      },
+      "carousel": {
+        "max_pdf_mb": 100,
+        "format": "pdf"
+      },
+      "max_chars": 3000,
+      "max_hashtags": null,
+      "forbidden_phrases": [
+        "link in bio",
+        "link in the bio",
+        "link in my bio",
+        "link in our bio"
+      ],
+      "auto_post_supported": false,
+      "default_skills": [
+        "hook-generator",
+        "post-writer",
+        "post-formatter",
+        "post-scorer",
+        "ghost"
+      ]
+    }
+  }
+}

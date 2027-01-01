@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0.0",
+  "source": "reel-factory/brands/nia-hyderabad/brand.yaml",
+  "brand_name": "NIA HYDERABAD",
+  "slug": "nia-hyderabad",
+  "niche": "Brand / Community",
+  "region": "Hyderabad, India",
+  "primary_language": "en",
+  "identity": {
+    "one_liner": "NIA HYDERABAD \u2014 official brand profile",
+    "taglines": [],
+    "core_offer": "",
+    "brand_voice": {
+      "tone": [
+        "direct",
+        "evidence-backed"
+      ],
+      "banned_ai_cliches": [
+        "delve",
+        "tapestry",
+        "game-changer",
+        "revolutionize",
+        "unlock the power of"
+      ],
+      "never_say": [
+        "link in bio",
+        "Comment GUEST",
+        "chapter",
+        "an NIA"
+      ],
+      "caption_rules": [
+        "Never write \"link in bio\", \"Comment GUEST\" or a phone number: the call to action replaces them, on Meta and on LinkedIn.",
+        "Write the web address exactly as given, in full, never shortened or changed.",
+        "Never promise a booked or reserved seat: an enquiry on that page does not reserve one.",
+        "Never promise clients or referrals, such as \"your next client may already be in this room\".",
+        "Never write \"referral round\", \"pitch round\", \"one table\" or \"same table\", not even to say what a meet is not.",
+        "Write \"NIA - Network In Action\" in sentences, and say \"Group\", never \"chapter\"."
+      ],
+      "reading_level": "conversational, active voice, short paragraphs",
+      "cta": "Visit as our guest: www.hyderabad.networkinaction.info"
+    },
+    "visual_tokens": {
+      "primary_hex": "#E0E0E0",
+      "secondary_hex": "#041C43",
+      "accent_hex": "#3E96DB",
+      "palette": [
+        "#E0E0E0",
+        "#041C43",
+        "#3E96DB",
+        "#EF7622"
+      ],
+      "fonts": [],
+      "logo": {
+        "corner": "top-left",
+        "max_width_pct": 23.148,
+        "show": "always",
+        "shadow": true,
+        "city": "HYDERABAD",
+        "backing": true,
+        "mark": "logos/nia-logo-white_horizontal.png",
+        "top_pct": 12.79,
+        "strip_colour": "#041C43",
+        "strip_height_pct": 17.19,
+        "strip_opacity": 0.55,
+        "strip_fade_pct": 3.125,
+        "city_width_pct": 21.76,
+        "city_spacing": 0.08
+      },
+      "logo_sha256": "1abfe4a6a68ca29f2db85e9a504a11f3c432a9a9880eeb6ff0564e00695e0277"
+    }
+  },
+  "reel_factory": {
+    "fps": 30,
+    "default_platform": "both",
+    "caption_template": "bold-pop",
+    "text": {
+      "safe_margin_pct": 7.41,
+      "caption_align": "left",
+      "caption_left_pct": 7.36,
+      "caption_right_pct": 81.94,
+      "caption_chip_pct": 4.53,
+      "caption_bottom_pct": 76.875
+    }
+  },
+  "channels": {
+    "website_url": "https://www.hyderabad.networkinaction.info",
+    "google_business_profile": {
+      "enabled": true
+    }
+  }
+}

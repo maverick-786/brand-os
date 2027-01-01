@@ -1,0 +1,114 @@
+{
+  "schema_version": "1.0.0",
+  "source": "reel-factory (b14b20c)",
+  "animation_styles": [
+    {
+      "id": "dark-pixel-grunge",
+      "name": "Dark pixel grunge"
+    },
+    {
+      "id": "webcomic-stick-figure",
+      "name": "Webcomic stick figure (SVG)"
+    },
+    {
+      "id": "paper-cutout-puppet",
+      "name": "Paper cutout puppet"
+    },
+    {
+      "id": "hd2d-voxel",
+      "name": "HD-2D voxel (three.js)"
+    },
+    {
+      "id": "shoebox-diorama",
+      "name": "Shoebox diorama"
+    },
+    {
+      "id": "minimal-counter",
+      "name": "Minimal counter story (SVG)"
+    },
+    {
+      "id": "hand-puppet-theatre",
+      "name": "Hand puppet theatre"
+    },
+    {
+      "id": "whiteboard-explainer",
+      "name": "Whiteboard explainer"
+    },
+    {
+      "id": "anime-cels",
+      "name": "TV anime cels (SVG)"
+    },
+    {
+      "id": "low-poly-neon",
+      "name": "Low poly neon 3D (three.js)"
+    },
+    {
+      "id": "woodcut-print",
+      "name": "Three-colour woodcut print"
+    },
+    {
+      "id": "sketchnote",
+      "name": "Sketchnote page"
+    },
+    {
+      "id": "shadow-puppets",
+      "name": "Coloured shadow puppetry"
+    },
+    {
+      "id": "clay-stop-motion",
+      "name": "Clay stop motion (three.js)"
+    },
+    {
+      "id": "silent-film",
+      "name": "Melies silent film"
+    },
+    {
+      "id": "papercraft",
+      "name": "Papercraft miniature (three.js)"
+    },
+    {
+      "id": "pixel-16bit",
+      "name": "16-bit console pixel art"
+    },
+    {
+      "id": "sticker-scrapbook",
+      "name": "Sticker scrapbook"
+    }
+  ],
+  "reel_templates": [
+    {
+      "id": "split-presenter-listicle",
+      "name": "Split-screen presenter listicle"
+    },
+    {
+      "id": "ui-mockup-motion-showcase",
+      "name": "AI-workspace mockup motion-graphics showcase"
+    },
+    {
+      "id": "walk-and-talk-proof",
+      "name": "Walk-and-talk authority with proof overlays"
+    },
+    {
+      "id": "raw-vs-ai-card-showcase",
+      "name": "Raw vs AI edit card showcase with 3D name text"
+    }
+  ],
+  "caption_templates": [
+    "bold-pop",
+    "clean-lower",
+    "split-presenter-listicle",
+    "ui-mockup-motion-showcase",
+    "walk-and-talk-proof",
+    "raw-vs-ai-card-showcase"
+  ],
+  "grade_looks": [
+    "natural",
+    "bright",
+    "cinematic",
+    "vivid"
+  ],
+  "carousel_designs": [
+    "depth",
+    "flat"
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0.0",
+  "source": "reel-factory/brands/the-weekender-edit/brand.yaml",
+  "brand_name": "The Weekender Edit",
+  "slug": "the-weekender-edit",
+  "niche": "Brand / Community",
+  "region": "India",
+  "primary_language": "en",
+  "identity": {
+    "one_liner": "Turning weekends into experiences.",
+    "taglines": [
+      "Turning weekends into experiences.",
+      "More than a flea.",
+      "Be part of the weekend"
+    ],
+    "core_offer": "",
+    "brand_voice": {
+      "tone": [
+        "direct",
+        "evidence-backed"
+      ],
+      "banned_ai_cliches": [
+        "delve",
+        "tapestry",
+        "game-changer",
+        "revolutionize",
+        "unlock the power of"
+      ],
+      "never_say": [],
+      "caption_rules": [],
+      "reading_level": "conversational, active voice, short paragraphs"
+    },
+    "visual_tokens": {
+      "primary_hex": "#000000",
+      "secondary_hex": "#F4F1ED",
+      "accent_hex": "#ED1C24",
+      "palette": [
+        "#000000",
+        "#F4F1ED",
+        "#ED1C24"
+      ],
+      "fonts": [
+        "Tolusen (lowercase) - not bundled; if missing, use Archivo Black for headlines and",
+        "Archivo Black",
+        "Anton"
+      ],
+      "logo": {
+        "corner": "top-right",
+        "max_width_pct": 15.0,
+        "margin_pct": 4.0,
+        "show": "none",
+        "shadow": true
+      },
+      "logo_sha256": "97a28099ffeda71f2d76d347e9addc06c7b27c426e9a967cf425ed17905a404f"
+    }
+  },
+  "reel_factory": {
+    "fps": 30,
+    "default_platform": "both",
+    "caption_template": "bold-pop",
+    "text": {
+      "max_chars_per_line": "null",
+      "safe_margin_pct": 8.0
+    }
+  }
+}

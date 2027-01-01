@@ -78,6 +78,102 @@ let currentDocId = null;
 let savedBrands = [];
 let unsubBrands = null;
 
+const API_KEY_STORAGE = 'brand_os_gemini_api_key';
+const stepOutputs = {}; // key: `${workflow}:${idx}` -> markdown string
+const stepStates = {};  // key: `${workflow}:${idx}` -> 'idle'|'running'|'done'|'error'
+const stepErrors = {};  // key: `${workflow}:${idx}` -> error message
+let activeAbort = null;
+let isRunningAll = false;
+
+const RF_PRESETS = {
+  'nia-hyderabad': {
+    brandName: 'NIA HYDERABAD',
+    niche: 'Business Networking Group',
+    region: 'Hyderabad, India',
+    oneLiner: 'NIA - Network In Action: curated one-seat-per-category business referrals in Hyderabad.',
+    coreOffer: 'Visit as our guest: www.hyderabad.networkinaction.info',
+    workflow: 'weekly-content',
+    tones: ['direct', 'warm', 'evidence-backed'],
+    primaryHex: '#041C43',
+    accentHex: '#EF7622',
+    persona: 'Founders & business owners in Hyderabad',
+    northStar: 'Qualified guest visits per monthly meet',
+    painPoints: 'Low-ROI networking, duplicate categories in one group, stiff sales pitches',
+    websiteUrl: 'https://www.hyderabad.networkinaction.info',
+    instagram: '@niahyderabad',
+    linkedin: 'linkedin.com/company/nia-hyderabad',
+    whatsapp: '',
+    gbpEnabled: true,
+    gbpCategory: 'Business Networking Company',
+    gbpPostDay: 'Tuesday',
+    cta: 'Visit as our guest: www.hyderabad.networkinaction.info',
+    neverSay: ['link in bio', 'Comment GUEST', 'chapter', 'an NIA'],
+  },
+  'the-weekender-edit': {
+    brandName: 'The Weekender Edit',
+    niche: 'Lifestyle, Events & Culture Media',
+    region: 'India',
+    oneLiner: 'Weekend culture, curated pop-ups, and festival stories worth leaving home for.',
+    coreOffer: 'Fleastival pass drops & featured creator spotlights',
+    workflow: 'launch',
+    tones: ['bold', 'witty'],
+    primaryHex: '#000000',
+    accentHex: '#ED1C24',
+    persona: 'Urban Gen-Z & millennial culture seekers (21–35)',
+    northStar: 'Event RSVPs & saves per reel',
+    painPoints: 'Boring weekend plans, generic event listings, cluttered promo posters',
+    websiteUrl: '',
+    instagram: '@theweekenderedit',
+    linkedin: '',
+    whatsapp: '',
+    gbpEnabled: false,
+    gbpCategory: 'Event Management Company',
+    gbpPostDay: 'Thursday',
+  },
+  'tya-club': {
+    brandName: 'TYA Club',
+    niche: 'Community & Creator Club',
+    region: 'India',
+    oneLiner: 'High-energy creative community turning raw ideas into shareable culture.',
+    coreOffer: 'Club membership & upcoming drop waitlist',
+    workflow: 'weekly-content',
+    tones: ['bold', 'direct'],
+    primaryHex: '#1A1D1C',
+    accentHex: '#FFC72C',
+    persona: 'Young creators, builders & community regulars',
+    northStar: 'Weekly active RSVPs & reel shares',
+    painPoints: 'Passive online groups, forgettable promos, slow follow-through',
+    websiteUrl: '',
+    instagram: '@tyaclub',
+    linkedin: '',
+    whatsapp: '',
+    gbpEnabled: false,
+    gbpCategory: 'Community Club',
+    gbpPostDay: 'Wednesday',
+  },
+  'hermes-cakes-and-more': {
+    brandName: 'Hermes Cakes and More',
+    niche: 'Artisan Bakery & Cafe',
+    region: 'Kondapur, Hyderabad, India',
+    oneLiner: 'C³ = Cakes + Coffee + Continental — baked fresh in Kondapur.',
+    coreOffer: 'Cakes for every celebration + fresh coffee & continental menu',
+    workflow: 'local-gbp',
+    tones: ['warm', 'direct'],
+    primaryHex: '#541F0F',
+    accentHex: '#C9A24A',
+    persona: 'Local families, office teams & celebration planners in Kondapur',
+    northStar: 'Custom cake inquiries & weekend walk-ins',
+    painPoints: 'Dry premade cakes, late delivery, inconsistent taste',
+    websiteUrl: '',
+    instagram: '@hermescakesandmore',
+    linkedin: '',
+    whatsapp: '',
+    gbpEnabled: true,
+    gbpCategory: 'Cake Shop & Bakery',
+    gbpPostDay: 'Friday',
+  },
+};
+
 function showAuthBanner(html) {
   const b = $('auth-banner');
   b.innerHTML = html;
@@ -335,21 +431,55 @@ function render() {
   $('preview-sub').textContent = `${rec.niche} · ${rec.region} · Voice: ${rec.tones.join(', ')}`;
   $('preview-pill-wf').textContent = `${rec.workflow} · ${wf.chain.length} pipelines`;
 
-  $('chain-list').innerHTML = wf.chain.map(([repo, track, handoff, desc], idx) => `
-    <li class="chain-item">
-      <div style="display:flex;align-items:flex-start;gap:0.65rem;min-width:0">
-        <span class="step-num">${idx + 1}</span>
-        <div>
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem">
-            <code>${repo}</code>
-            <span class="badge">--type ${track}</span>
+  let doneCount = 0;
+  $('chain-list').innerHTML = wf.chain.map(([repo, track, handoff, desc], idx) => {
+    const key = `${rec.workflow}:${idx}`;
+    const state = stepStates[key] || 'idle';
+    const out = stepOutputs[key] || '';
+    const err = stepErrors[key] || '';
+    if (state === 'done') doneCount++;
+    const label = state === 'running' ? 'Running…' : state === 'done' ? 'Done' : state === 'error' ? 'Error' : 'Ready';
+    return `
+      <li class="chain-item">
+        <div class="chain-head">
+          <div style="display:flex;align-items:flex-start;gap:0.65rem;min-width:0;flex:1">
+            <span class="step-num">${idx + 1}</span>
+            <div style="min-width:0">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem">
+                <code>${repo}</code>
+                <span class="badge">--type ${track}</span>
+                <span class="status-pill" data-state="${state}">${label}</span>
+              </div>
+              <div class="muted" style="margin-top:0.2rem">${desc}</div>
+              <code style="color:var(--muted);font-size:0.7rem">brands/${ctx.slug}/${handoff}</code>
+            </div>
           </div>
-          <div class="muted" style="margin-top:0.2rem">${desc}</div>
+          <div class="chain-actions">
+            <button type="button" class="btn btn-sm btn-primary btn-run-step" data-idx="${idx}" ${state === 'running' ? 'disabled' : ''}>${state === 'done' ? 'Re-run Step' : 'Run Step'}</button>
+            ${out ? `<button type="button" class="btn btn-sm btn-dl-step" data-idx="${idx}">Download .md</button>` : ''}
+          </div>
         </div>
-      </div>
-      <code style="color:var(--muted)">brands/${ctx.slug}/${handoff}</code>
-    </li>
-  `).join('');
+        ${err ? `<div class="muted" style="color:var(--error)">${err}</div>` : ''}
+        ${out ? `<div class="step-output">${escapeHtml(out)}</div>` : ''}
+      </li>
+    `;
+  }).join('');
+
+  $('chain-list').querySelectorAll('.btn-run-step').forEach((btn) => {
+    btn.addEventListener('click', () => runStep(Number(btn.dataset.idx)));
+  });
+  $('chain-list').querySelectorAll('.btn-dl-step').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.idx);
+      const item = wf.chain[idx];
+      const out = stepOutputs[`${rec.workflow}:${idx}`] || '';
+      const fname = item[2].split('/').pop() || `step-${idx + 1}.md`;
+      downloadFile(`${ctx.slug}-${fname}`, out, 'text/markdown');
+    });
+  });
+  const pct = wf.chain.length ? Math.round((doneCount / wf.chain.length) * 100) : 0;
+  const fill = $('run-progress-fill');
+  if (fill) fill.style.width = `${pct}%`;
 
   $('json-output').textContent = JSON.stringify(ctx, null, 2);
 
@@ -572,6 +702,258 @@ $('btn-new').addEventListener('click', () => {
   render();
 });
 
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function getApiKey() {
+  try { return (localStorage.getItem(API_KEY_STORAGE) || '').trim(); } catch { return ''; }
+}
+function syncKeyUI() {
+  const saved = getApiKey();
+  if (saved) {
+    $('api-key-input').value = saved;
+    $('btn-clear-key').style.display = 'inline-flex';
+  } else {
+    $('btn-clear-key').style.display = 'none';
+  }
+}
+
+function buildBrandYaml(rec, ctx) {
+  const q = (v) => `'${String(v ?? '').replace(/'/g, "''")}'`;
+  const preset = RF_PRESETS[rec.slug] || {};
+  const never = [...new Set([...(preset.neverSay || []), 'delve', 'tapestry', 'game-changer', 'revolutionize', 'unlock the power of'])];
+  const lines = [
+    `slug: ${q(ctx.slug)}`,
+    `name: ${q(ctx.brand_name)}`,
+    `category: ${q(ctx.niche)}`,
+    `fps: 30`,
+    `colours:`,
+    `- ${q(rec.primaryHex)}`,
+    `- ${q('#FAF8F5')}`,
+    `- ${q(rec.accentHex)}`,
+    `fonts: []`,
+    `logo:`,
+    `  corner: top-left`,
+    `  max_width_pct: 18.0`,
+    `  margin_pct: 4.0`,
+    `  show: all`,
+    `  shadow: true`,
+    `text:`,
+    `  max_chars_per_line: 28`,
+    `  safe_margin_pct: 8.0`,
+    `never:`,
+    ...never.map((n) => `- ${q(n)}`),
+    `taglines:`,
+    `- ${q(ctx.identity.one_liner)}`,
+    `caption_rules:`,
+  ];
+  if (preset.cta) lines.push(`- ${q(`CTA (once, last line before hashtags): ${preset.cta}`)}`);
+  lines.push(`- ${q('Meta: max 2,200 chars and max 5 hashtags')}`);
+  lines.push(`- ${q('LinkedIn: max 3,000 chars and never "link in bio"')}`);
+  return lines.join('\n') + '\n';
+}
+
+function validateCopyRules(text, preset = {}) {
+  const warnings = [];
+  const tags = (text.match(/(?<!\w)#\w+/g) || []).length;
+  if (/link\s+in\s+(the\s+|my\s+|our\s+)?bio/i.test(text)) warnings.push('Contains "link in bio" (forbidden on LinkedIn).');
+  if (tags > 5) warnings.push(`Found ${tags} hashtags (Meta max is 5 per post).`);
+  if (preset.cta && !text.includes(preset.cta)) warnings.push(`Missing exact CTA: "${preset.cta}"`);
+  return warnings;
+}
+
+function downloadReelFactoryBundle() {
+  const rec = getFormRecord();
+  const ctx = getBrandContextJson(rec);
+  const wf = WORKFLOWS[rec.workflow] || WORKFLOWS.launch;
+  const yaml = buildBrandYaml(rec, ctx);
+  const parts = [
+    `# Reel Factory Handoff Pack — ${ctx.brand_name}`,
+    `Generated from Brand OS (${rec.workflow} · ${wf.chain.length} pipelines).`,
+    `Place \`brand.yaml\` in \`~/ReelStudio/brands/${ctx.slug}/brand.yaml\` and copy each deliverable into \`~/ReelStudio/jobs/<id>/\`.`,
+    ``,
+    `## brand.yaml`,
+    `\`\`\`yaml`,
+    yaml.trim(),
+    `\`\`\``,
+    ``,
+    `## brand-context.json`,
+    `\`\`\`json`,
+    JSON.stringify(ctx, null, 2),
+    `\`\`\``,
+    ``,
+    `## Platform Rules (Meta & LinkedIn)`,
+    `- Video: 30 fps, max 500 MB, small copy < 10 MB, -14 LUFS`,
+    `- Meta: 1080×1920 reel, 1080×1350 post/carousel, max 2,200 chars, max 5 hashtags`,
+    `- LinkedIn: 1080×1350 reel (re-rendered), PDF carousel, max 3,000 chars, never "link in bio"`,
+    ``,
+    `## Generated Deliverables`,
+  ];
+  let hasOutput = false;
+  wf.chain.forEach(([repo, track, handoff], idx) => {
+    const out = stepOutputs[`${rec.workflow}:${idx}`];
+    if (out) {
+      hasOutput = true;
+      parts.push(`\n### Step ${idx + 1}: ${repo} (${track}) → \`${handoff}\`\n\n${out}\n`);
+    }
+  });
+  if (!hasOutput) {
+    parts.push(`\n_(No steps run yet — click Run All Steps first to populate deliverables here.)_\n`);
+  }
+  downloadFile(`${ctx.slug}-reel-factory-handoff.md`, parts.join('\n'), 'text/markdown');
+  $('run-status').textContent = `Exported Reel Factory handoff pack for "${ctx.brand_name}".`;
+}
+
+async function runStep(idx) {
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    $('api-key-input').focus();
+    $('run-status').textContent = 'Paste your free Gemini API key above and click Save Key first.';
+    return false;
+  }
+  const rec = getFormRecord();
+  const ctx = getBrandContextJson(rec);
+  const wf = WORKFLOWS[rec.workflow] || WORKFLOWS.launch;
+  const item = wf.chain[idx];
+  if (!item) return false;
+  const [repo, track, handoff, desc] = item;
+  const key = `${rec.workflow}:${idx}`;
+  const preset = RF_PRESETS[rec.slug] || {};
+
+  // Chain previous completed step outputs (trimmed for context window)
+  const prior = [];
+  for (let i = 0; i < idx; i++) {
+    const prev = stepOutputs[`${rec.workflow}:${i}`];
+    if (prev) prior.push(`### Prior Step ${i + 1} (${wf.chain[i][0]})\n${prev.slice(0, 1200)}`);
+  }
+
+  const systemPrompt = [
+    `You are Brand OS running pipeline "${repo}" (track: "${track}") for the brand "${ctx.brand_name}".`,
+    `Task: ${desc}. Deliverable file: ${handoff}.`,
+    `Write crisp, concrete, ready-to-publish Markdown directly — no preamble, no meta-commentary.`,
+    `Strict brand rules:`,
+    `- Never use banned AI clichés: ${ctx.identity.brand_voice.banned_ai_cliches.join(', ')}.`,
+    preset.neverSay?.length ? `- Never say: ${preset.neverSay.join(', ')}.` : '',
+    preset.cta ? `- Use exact CTA once, last line before hashtags: ${preset.cta}` : '',
+    `- Meta limits: max 2,200 chars, max 5 hashtags, 1080×1920 reel / 1080×1350 post.`,
+    `- LinkedIn limits: max 3,000 chars, NEVER write "link in bio", 1080×1350 reel / PDF carousel.`,
+  ].filter(Boolean).join('\n');
+
+  const userPrompt = [
+    `Brand Context JSON:\n${JSON.stringify(ctx, null, 2)}`,
+    prior.length ? `Previous Step Outputs:\n${prior.join('\n\n')}` : '',
+    `Produce the complete Markdown deliverable for \`${handoff}\` now.`,
+  ].filter(Boolean).join('\n\n');
+
+  stepStates[key] = 'running';
+  stepErrors[key] = '';
+  $('run-status').textContent = `Running Step ${idx + 1}/${wf.chain.length}: ${repo}…`;
+  render();
+
+  const controller = new AbortController();
+  activeAbort = controller;
+  try {
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
+        }),
+      }
+    );
+    const data = await resp.json();
+    if (!resp.ok) {
+      throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+    }
+    const text = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim();
+    if (!text) throw new Error('Empty response returned.');
+    const warns = /copy|social|ads|gbp|script/i.test(`${repo} ${handoff}`) ? validateCopyRules(text, preset) : [];
+    stepOutputs[key] = warns.length ? `${text}\n\n---\n**QA Notes:**\n${warns.map((w) => `- ${w}`).join('\n')}` : text;
+    stepStates[key] = 'done';
+    $('run-status').textContent = `Step ${idx + 1} (${repo}) complete.`;
+    return true;
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      stepStates[key] = 'idle';
+      $('run-status').textContent = `Stopped at Step ${idx + 1}.`;
+    } else {
+      stepStates[key] = 'error';
+      stepErrors[key] = err?.message || String(err);
+      $('run-status').textContent = `Step ${idx + 1} failed: ${stepErrors[key]}`;
+    }
+    return false;
+  } finally {
+    if (activeAbort === controller) activeAbort = null;
+    render();
+  }
+}
+
+async function runAllSteps() {
+  if (!getApiKey()) {
+    $('api-key-input').focus();
+    $('run-status').textContent = 'Paste your free Gemini API key above and click Save Key first.';
+    return;
+  }
+  const rec = getFormRecord();
+  const wf = WORKFLOWS[rec.workflow] || WORKFLOWS.launch;
+  isRunningAll = true;
+  $('btn-run-all').disabled = true;
+  $('btn-stop-run').style.display = 'inline-flex';
+  for (let i = 0; i < wf.chain.length; i++) {
+    if (!isRunningAll) break;
+    const ok = await runStep(i);
+    if (!ok) break;
+  }
+  isRunningAll = false;
+  $('btn-run-all').disabled = false;
+  $('btn-stop-run').style.display = 'none';
+}
+
+$('btn-save-key').addEventListener('click', () => {
+  const val = $('api-key-input').value.trim();
+  if (!val) {
+    $('run-status').textContent = 'Enter a key before saving.';
+    return;
+  }
+  try { localStorage.setItem(API_KEY_STORAGE, val); } catch {}
+  syncKeyUI();
+  $('run-status').textContent = 'Key saved locally in this browser. Click Run All Steps to start.';
+});
+$('btn-clear-key').addEventListener('click', () => {
+  try { localStorage.removeItem(API_KEY_STORAGE); } catch {}
+  $('api-key-input').value = '';
+  syncKeyUI();
+  $('run-status').textContent = 'Cleared API key from this browser.';
+});
+$('btn-run-all').addEventListener('click', runAllSteps);
+$('btn-stop-run').addEventListener('click', () => {
+  isRunningAll = false;
+  if (activeAbort) activeAbort.abort();
+});
+$('btn-dl-brand-yaml').addEventListener('click', () => {
+  const rec = getFormRecord();
+  const ctx = getBrandContextJson(rec);
+  downloadFile(`${ctx.slug}-brand.yaml`, buildBrandYaml(rec, ctx), 'text/yaml');
+});
+$('btn-dl-rf-bundle').addEventListener('click', downloadReelFactoryBundle);
+$('btn-dl-rf-bundle-2').addEventListener('click', downloadReelFactoryBundle);
+
+document.querySelectorAll('.rf-preset').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const preset = RF_PRESETS[btn.dataset.rf];
+    if (!preset) return;
+    loadRecordIntoForm(preset, null);
+    $('form-status').textContent = `Loaded Reel Factory kit: ${preset.brandName}.`;
+  });
+});
+
 $('intake-form').addEventListener('input', render);
 $('intake-form').addEventListener('change', render);
+syncKeyUI();
 render();

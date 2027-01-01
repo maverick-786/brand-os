@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0.0",
+  "source": "reel-factory/brands/hermes-cakes-and-more/brand.yaml",
+  "brand_name": "Hermes Cakes & More",
+  "slug": "hermes-cakes-and-more",
+  "niche": "bakery cafe",
+  "region": "Hyderabad, India",
+  "primary_language": "en",
+  "identity": {
+    "one_liner": "C\u00b3 = Cakes + Coffee + Continental",
+    "taglines": [
+      "C\u00b3 = Cakes + Coffee + Continental",
+      "Cakes for every celebration",
+      "Baked fresh in Kondapur"
+    ],
+    "core_offer": "",
+    "brand_voice": {
+      "tone": [
+        "direct",
+        "evidence-backed"
+      ],
+      "banned_ai_cliches": [
+        "delve",
+        "tapestry",
+        "game-changer",
+        "revolutionize",
+        "unlock the power of"
+      ],
+      "never_say": [],
+      "caption_rules": [
+        "End every caption with the C\u00b3 line, address and phone",
+        "Address: Venkateshwara Nagar, Kondapur (Opp. Telangana Contractors Club)"
+      ],
+      "reading_level": "conversational, active voice, short paragraphs"
+    },
+    "visual_tokens": {
+      "primary_hex": "#541F0F",
+      "secondary_hex": "#F2E6CE",
+      "accent_hex": "#C9A24A",
+      "palette": [
+        "#541F0F",
+        "#F2E6CE",
+        "#C9A24A"
+      ],
+      "fonts": [
+        "Poppins"
+      ],
+      "logo": {
+        "corner": "top-right",
+        "max_width_pct": 18.0,
+        "margin_pct": 4.0,
+        "show": "ends",
+        "shadow": true
+      },
+      "logo_sha256": "a01b0a709672628ed0a96b3ec6a327a0d83e27d029a06622fffdd73ace1eda66"
+    }
+  },
+  "reel_factory": {
+    "fps": 30,
+    "default_platform": "both",
+    "caption_template": "bold-pop",
+    "text": {
+      "max_chars_per_line": 28,
+      "safe_margin_pct": 8.0
+    }
+  }
+}
