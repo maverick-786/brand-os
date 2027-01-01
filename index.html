@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brand OS — Brand Intake &amp; Execution Workbench</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #faf8f5;
+      --card: #ffffff;
+      --border: #e5e0d8;
+      --fg: #1c1917;
+      --muted: #57534e;
+      --primary: #1c1917;
+      --primary-fg: #faf8f5;
+      --accent: #c2410c;
+      --secondary: #f3efe9;
+      --secondary-fg: #292524;
+      --error: #b91c1c;
+      --success: #15803d;
+      --code: #9a3412;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121110;
+        --card: #1c1a18;
+        --border: #2e2a26;
+        --fg: #f5f2ed;
+        --muted: #a8a29e;
+        --primary: #f5f2ed;
+        --primary-fg: #121110;
+        --accent: #ea580c;
+        --secondary: #262320;
+        --secondary-fg: #e7e5e4;
+        --error: #f87171;
+        --success: #4ade80;
+        --code: #fdba74;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 1280px; margin: 0 auto; padding: 1.25rem; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
+      padding-bottom: 1rem; border-bottom: 1px solid var(--border); margin-bottom: 1.25rem;
+    }
+    .badge {
+      display: inline-flex; align-items: center; padding: 0.15rem 0.55rem; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 600; background: var(--secondary); color: var(--secondary-fg);
+      border: 1px solid var(--border);
+    }
+    h1 { margin: 0.25rem 0 0; font-size: 1.45rem; letter-spacing: -0.02em; }
+    h2 { margin: 0; font-size: 1rem; }
+    h3 { margin: 0; font-size: 0.875rem; }
+    .muted { color: var(--muted); font-size: 0.8125rem; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.45rem 0.85rem; border-radius: 0.5rem; font-size: 0.8125rem; font-weight: 600;
+      border: 1px solid var(--border); background: var(--card); color: var(--fg); cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .btn-accent { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .btn-danger { color: var(--error); border-color: var(--border); background: transparent; }
+    .btn-sm { padding: 0.3rem 0.65rem; font-size: 0.75rem; }
+
+    .saved-strip {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+      padding: 0.75rem 1rem; margin-bottom: 1.25rem;
+      background: var(--card); border: 1px solid var(--border); border-radius: 0.75rem;
+    }
+    .saved-chip {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.3rem 0.65rem; border-radius: 999px; font-size: 0.75rem;
+      background: var(--secondary); color: var(--secondary-fg); border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .saved-chip[data-active="true"] { border-color: var(--accent); outline: 1px solid var(--accent); }
+
+    .grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; align-items: start; }
+    @media (min-width: 1024px) { .grid { grid-template-columns: 5fr 7fr; } }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 0.75rem; }
+    @media (min-width: 640px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 0.875rem;
+      overflow: hidden; min-width: 0;
+    }
+    .card-pad { padding: 1.25rem; }
+    fieldset { border: 0; margin: 0 0 1.25rem; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+    legend {
+      width: 100%; font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--muted); padding-bottom: 0.35rem;
+      border-bottom: 1px solid var(--border); margin-bottom: 0.25rem;
+    }
+    label.field-label { display: block; font-size: 0.8125rem; font-weight: 600; margin-bottom: 0.15rem; }
+    .hint { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 0.3rem; }
+    .field-input {
+      width: 100%; padding: 0.5rem 0.7rem; border-radius: 0.5rem;
+      border: 1px solid var(--border); background: var(--bg); color: var(--fg); font-size: 0.875rem;
+    }
+    .field-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .field-input:user-invalid { border-color: var(--error); }
+    .field-input:user-valid:not([type="color"]) { border-color: var(--success); }
+    .error-msg { display: none; color: var(--error); font-size: 0.75rem; margin-top: 0.25rem; }
+    .field-input:user-invalid + .error-msg { display: flex; align-items: center; gap: 0.3rem; }
+
+    .tone-group { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .tone-chip {
+      padding: 0.28rem 0.65rem; border-radius: 999px; font-size: 0.75rem;
+      border: 1px solid var(--border); background: var(--bg); color: var(--fg); cursor: pointer;
+    }
+    .tone-chip[aria-pressed="true"] { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+
+    .tablist {
+      display: flex; overflow-x: auto; scroll-snap-type: inline proximity;
+      border-bottom: 1px solid var(--border); padding: 0 0.75rem;
+    }
+    [role="tab"] {
+      flex: none; position: relative; scroll-snap-align: start;
+      padding: 0.7rem 0.95rem; font-size: 0.8125rem; font-weight: 600;
+      color: var(--muted); background: transparent; border: 0; cursor: pointer; white-space: nowrap;
+    }
+    [role="tab"][aria-selected="true"] { color: var(--fg); }
+    [role="tab"][aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 0 0; border-block-end: 3px solid var(--accent);
+    }
+
+    .chain-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+    .chain-item {
+      padding: 0.75rem; border-radius: 0.6rem; border: 1px solid var(--border); background: var(--bg);
+      display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.5rem;
+    }
+    .step-num {
+      width: 1.5rem; height: 1.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      background: var(--secondary); color: var(--secondary-fg); border: 1px solid var(--border);
+    }
+    code { color: var(--code); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; }
+    pre {
+      margin: 0; padding: 0.9rem; border-radius: 0.6rem; border: 1px solid var(--border);
+      background: var(--bg); color: var(--code); font-size: 0.75rem; overflow-x: auto; line-height: 1.55;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+    th, td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); background: var(--bg); font-weight: 600; }
+    .alert-banner {
+      display: none; padding: 0.7rem 1rem; margin-bottom: 1rem; border-radius: 0.6rem;
+      border: 1px solid var(--error); color: var(--error); background: var(--card); font-size: 0.8125rem;
+    }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important; clip-path: inset(50%) !important; overflow: hidden !important;
+      width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important;
+      border: 0 !important; white-space: nowrap !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
+          <span class="badge">Brand OS</span>
+          <span class="muted">11 Pipelines · 43 Stages · Social, Content, SEO/GBP &amp; Ads</span>
+        </div>
+        <h1>Brand Intake &amp; Execution Workbench</h1>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
+        <button id="btn-sample" type="button" class="btn btn-sm">Load Sample Brand</button>
+        <button id="btn-new" type="button" class="btn btn-sm">New Brand</button>
+        <div id="auth-area" style="display:flex;align-items:center;gap:0.5rem">
+          <button id="btn-signin" type="button" class="btn btn-primary btn-sm">Sign in with Google</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="auth-banner" role="alert" class="alert-banner"></div>
+
+    <!-- Saved Brands Bar (populated when signed in) -->
+    <section id="saved-strip" class="saved-strip" aria-label="Saved brand profiles">
+      <span class="muted" style="font-weight:600">Saved Brands:</span>
+      <div id="saved-list" style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center">
+        <span class="muted">Sign in with Google or click Save Brand Profile to store and switch between brands.</span>
+      </div>
+    </section>
+
+    <main class="grid">
+      <!-- LEFT: Brand Intake Form -->
+      <section class="card card-pad" aria-label="Brand Intake Form">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+          <h2>1. Brand Intake</h2>
+          <span id="completion-badge" class="badge">0% ready</span>
+        </div>
+
+        <form id="intake-form" novalidate>
+          <fieldset>
+            <legend>A. Brand Identity &amp; Voice</legend>
+            <div>
+              <label class="field-label" for="brandName">Brand Name *</label>
+              <span id="brandName-hint" class="hint">Company, personal brand, or local business name.</span>
+              <input id="brandName" type="text" required minlength="2" maxlength="120" placeholder="e.g. Kora Brew Coffee" aria-describedby="brandName-hint" data-error="brandName-error" class="field-input" />
+              <div id="brandName-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter a brand name (2–120 characters).</div>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <label class="field-label" for="niche">Niche / Industry *</label>
+                <span id="niche-hint" class="hint">Category or vertical.</span>
+                <input id="niche" type="text" required minlength="2" maxlength="120" placeholder="Specialty Coffee Cafe" aria-describedby="niche-hint" data-error="niche-error" class="field-input" />
+                <div id="niche-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter your niche.</div>
+              </div>
+              <div>
+                <label class="field-label" for="region">Primary Market / City *</label>
+                <span id="region-hint" class="hint">Used for SEO, GBP &amp; ads.</span>
+                <input id="region" type="text" required minlength="2" maxlength="120" placeholder="Bengaluru, India" aria-describedby="region-hint" data-error="region-error" class="field-input" />
+                <div id="region-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter your target market.</div>
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label" for="oneLiner">One-Line Positioning *</label>
+              <span id="oneLiner-hint" class="hint">Who you help + the measurable outcome.</span>
+              <input id="oneLiner" type="text" required minlength="8" maxlength="300" placeholder="Single-origin Chikmagalur pour-overs roasted fresh daily in Indiranagar." aria-describedby="oneLiner-hint" data-error="oneLiner-error" class="field-input" />
+              <div id="oneLiner-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter a positioning statement (8–300 chars).</div>
+            </div>
+
+            <div>
+              <label class="field-label" for="coreOffer">Core Flagship Offer</label>
+              <input id="coreOffer" type="text" maxlength="300" placeholder="First tasting flight 50% off + weekly bean subscription" class="field-input" />
+            </div>
+
+            <div>
+              <span class="field-label">Brand Voice Tone</span>
+              <div class="tone-group" role="group" aria-label="Brand voice tone">
+                <button type="button" class="tone-chip" data-tone="direct" aria-pressed="true">Direct</button>
+                <button type="button" class="tone-chip" data-tone="warm" aria-pressed="true">Warm</button>
+                <button type="button" class="tone-chip" data-tone="evidence-backed" aria-pressed="true">Evidence-backed</button>
+                <button type="button" class="tone-chip" data-tone="bold" aria-pressed="false">Bold</button>
+                <button type="button" class="tone-chip" data-tone="witty" aria-pressed="false">Witty</button>
+                <button type="button" class="tone-chip" data-tone="editorial-luxury" aria-pressed="false">Editorial Luxury</button>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <label class="field-label" for="primaryHex">Primary Color</label>
+                <div style="display:flex;align-items:center;gap:0.5rem">
+                  <input id="primaryHex" type="color" value="#1C1917" style="width:2.5rem;height:2rem;border:1px solid var(--border);border-radius:0.4rem;cursor:pointer" />
+                  <code id="primaryHex-val">#1C1917</code>
+                </div>
+              </div>
+              <div>
+                <label class="field-label" for="accentHex">Accent Color</label>
+                <div style="display:flex;align-items:center;gap:0.5rem">
+                  <input id="accentHex" type="color" value="#C2410C" style="width:2.5rem;height:2rem;border:1px solid var(--border);border-radius:0.4rem;cursor:pointer" />
+                  <code id="accentHex-val">#C2410C</code>
+                </div>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>B. Audience &amp; Growth Goal</legend>
+            <div class="grid-2">
+              <div>
+                <label class="field-label" for="persona">Primary Buyer Persona</label>
+                <input id="persona" type="text" maxlength="200" placeholder="Founders & remote creators, 24–40" class="field-input" />
+              </div>
+              <div>
+                <label class="field-label" for="northStar">North Star KPI</label>
+                <input id="northStar" type="text" maxlength="200" placeholder="60 walk-ins & 25 subscriptions/wk" class="field-input" />
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="painPoints">Top Customer Pain Points (comma-separated)</label>
+              <input id="painPoints" type="text" maxlength="500" placeholder="Burnt chain coffee, noisy cafes, stale beans" class="field-input" />
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>C. Channels &amp; Google Business Profile</legend>
+            <div class="grid-2">
+              <div>
+                <label class="field-label" for="websiteUrl">Website URL</label>
+                <span id="websiteUrl-hint" class="hint">Include https://</span>
+                <input id="websiteUrl" type="url" maxlength="300" placeholder="https://korabrew.in" aria-describedby="websiteUrl-hint" data-error="websiteUrl-error" class="field-input" />
+                <div id="websiteUrl-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter a valid URL starting with https://</div>
+              </div>
+              <div>
+                <label class="field-label" for="instagram">Instagram Handle</label>
+                <span class="hint">Primary visual channel.</span>
+                <input id="instagram" type="text" maxlength="120" placeholder="@korabrew.blr" class="field-input" />
+              </div>
+              <div>
+                <label class="field-label" for="linkedin">LinkedIn Page</label>
+                <input id="linkedin" type="text" maxlength="200" placeholder="linkedin.com/company/korabrew" class="field-input" />
+              </div>
+              <div>
+                <label class="field-label" for="whatsapp">WhatsApp Business</label>
+                <input id="whatsapp" type="text" maxlength="60" placeholder="+91-98450-12345" class="field-input" />
+              </div>
+            </div>
+
+            <div style="padding:0.75rem;border:1px solid var(--border);border-radius:0.6rem;background:var(--bg);display:flex;flex-direction:column;gap:0.65rem">
+              <label style="display:flex;align-items:center;justify-content:space-between;font-size:0.8125rem;font-weight:600;cursor:pointer">
+                <span>Enable Google Business Profile (GBP) &amp; Local Maps</span>
+                <input id="gbpEnabled" type="checkbox" checked />
+              </label>
+              <div id="gbp-fields" class="grid-2">
+                <div>
+                  <label class="hint" for="gbpCategory">GBP Primary Category</label>
+                  <input id="gbpCategory" type="text" maxlength="120" placeholder="Specialty Coffee Shop" class="field-input" />
+                </div>
+                <div>
+                  <label class="hint" for="gbpPostDay">Weekly GBP Post Day</label>
+                  <select id="gbpPostDay" class="field-input">
+                    <option value="Monday">Monday</option>
+                    <option value="Tuesday" selected>Tuesday</option>
+                    <option value="Wednesday">Wednesday</option>
+                    <option value="Thursday">Thursday</option>
+                    <option value="Friday">Friday</option>
+                    <option value="Saturday">Saturday</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>D. Target Execution Workflow</legend>
+            <div>
+              <label class="field-label" for="workflow">Chained Pipeline Workflow</label>
+              <select id="workflow" class="field-input">
+                <option value="launch">0-to-1 Full Brand Launch (All 11 Pipelines)</option>
+                <option value="weekly-content">Weekly Organic Content Sprint (7 Pipelines)</option>
+                <option value="paid-ads">Paid Social &amp; UGC 15s Ad Sprint (6 Pipelines)</option>
+                <option value="local-gbp">Local Business &amp; Google Business Profile Growth (5 Pipelines)</option>
+              </select>
+            </div>
+          </fieldset>
+
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.6rem">
+            <button id="btn-save" type="submit" class="btn btn-accent">Save Brand Profile</button>
+            <button id="btn-delete" type="button" class="btn btn-danger btn-sm" style="display:none">Delete Saved</button>
+            <span id="form-status" class="muted" aria-live="polite"></span>
+          </div>
+        </form>
+      </section>
+
+      <!-- RIGHT: Live Execution Workbench -->
+      <section class="card" aria-label="Live Brand OS Workbench">
+        <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem">
+          <div style="display:flex;align-items:center;gap:0.75rem;min-width:0">
+            <div id="swatch-badge" style="width:2.4rem;height:2.4rem;border-radius:0.55rem;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.8rem;background:#1C1917;color:#FFFFFF;border:2px solid #C2410C">BO</div>
+            <div style="min-width:0">
+              <div id="preview-title" style="font-weight:700;font-size:0.95rem">Untitled Brand</div>
+              <div id="preview-sub" class="muted">Fill in Brand Intake to generate live artifacts</div>
+            </div>
+          </div>
+          <span id="preview-pill-wf" class="badge">launch · 11 pipelines</span>
+        </div>
+
+        <div role="tablist" aria-label="Brand OS generated outputs" class="tablist">
+          <button id="tab-chain" role="tab" type="button" aria-selected="true" tabindex="0">Pipeline Chain</button>
+          <button id="tab-json" role="tab" type="button" aria-selected="false" tabindex="-1">brand-context.json</button>
+          <button id="tab-calendar" role="tab" type="button" aria-selected="false" tabindex="-1">Content Calendar</button>
+          <button id="tab-cli" role="tab" type="button" aria-selected="false" tabindex="-1">CLI &amp; n8n Export</button>
+        </div>
+
+        <div>
+          <div id="panel-chain" role="tabpanel" aria-labelledby="tab-chain">
+            <div class="card-pad" style="display:flex;flex-direction:column;gap:0.9rem">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem">
+                <div>
+                  <h3>Chained Execution Sequence</h3>
+                  <span class="muted">Each pipeline reads your shared <code>brand-context.json</code> and writes to its handoff folder.</span>
+                </div>
+                <button id="btn-copy-prompt" type="button" class="btn btn-primary btn-sm">Copy Master Chat Prompt</button>
+              </div>
+              <ol id="chain-list" class="chain-list"></ol>
+            </div>
+          </div>
+
+          <div id="panel-json" role="tabpanel" aria-labelledby="tab-json" hidden="until-found">
+            <div class="card-pad" style="display:flex;flex-direction:column;gap:0.75rem">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem">
+                <span class="muted">Single source of truth consumed by all 11 pipelines.</span>
+                <div style="display:flex;gap:0.5rem">
+                  <button id="btn-copy-json" type="button" class="btn btn-sm">Copy JSON</button>
+                  <button id="btn-dl-json" type="button" class="btn btn-primary btn-sm">Download JSON</button>
+                </div>
+              </div>
+              <pre id="json-output"></pre>
+            </div>
+          </div>
+
+          <div id="panel-calendar" role="tabpanel" aria-labelledby="tab-calendar" hidden="until-found">
+            <div class="card-pad" style="display:flex;flex-direction:column;gap:0.75rem">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem">
+                <span class="muted">Starter 6-post multi-channel sprint ready for Airtable, Google Sheets, or Notion.</span>
+                <button id="btn-dl-csv" type="button" class="btn btn-primary btn-sm">Download content-calendar.csv</button>
+              </div>
+              <div style="overflow-x:auto;border:1px solid var(--border);border-radius:0.6rem">
+                <table>
+                  <thead>
+                    <tr><th>ID</th><th>Platform</th><th>Format</th><th>Hook Angle</th><th>Pipeline</th><th>Status</th></tr>
+                  </thead>
+                  <tbody id="calendar-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="panel-cli" role="tabpanel" aria-labelledby="tab-cli" hidden="until-found">
+            <div class="card-pad" style="display:flex;flex-direction:column;gap:1rem">
+              <div style="display:flex;flex-direction:column;gap:0.5rem">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem">
+                  <h3>1. Brand OS CLI Commands</h3>
+                  <button id="btn-copy-cli" type="button" class="btn btn-sm">Copy Commands</button>
+                </div>
+                <pre id="cli-output"></pre>
+              </div>
+              <div style="padding:0.9rem;border:1px solid var(--border);border-radius:0.6rem;background:var(--bg);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem">
+                <div>
+                  <h3>2. Importable n8n Content Ops Workflow</h3>
+                  <span class="muted">Schedule Trigger → Airtable Fetch → Platform Router (IG / LinkedIn / GBP / WhatsApp) → Publish Webhook.</span>
+                </div>
+                <button id="btn-dl-n8n" type="button" class="btn btn-primary btn-sm">Download n8n JSON</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

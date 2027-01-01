@@ -1,0 +1,150 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: /brands/{brandId}
+// Document ID: Auto-generated Firestore document ID
+// Fields (all required; no extraneous fields allowed):
+//   - ownerId: string (required, immutable, 1..128 chars, == request.auth.uid) - Owner's Firebase Auth UID
+//   - brandName: string (required, 1..120 chars) - Brand or business name
+//   - slug: string (required, 1..120 chars, matches ^[a-z0-9-]+$) - URL-safe brand slug
+//   - niche: string (required, 1..120 chars) - Industry or niche
+//   - region: string (required, 1..120 chars) - Primary market or city
+//   - oneLiner: string (required, 1..300 chars) - One-sentence positioning statement
+//   - coreOffer: string (required, 0..300 chars) - Flagship offer or guarantee
+//   - workflow: string (required, enum: 'launch' | 'weekly-content' | 'paid-ads' | 'local-gbp') - Selected workflow key
+//   - tones: list (required, 1..8 items) - Selected brand voice tones
+//   - primaryHex: string (required, 7 chars, matches ^#[0-9a-fA-F]{6}$) - Primary brand color hex
+//   - accentHex: string (required, 7 chars, matches ^#[0-9a-fA-F]{6}$) - Accent brand color hex
+//   - persona: string (required, 0..200 chars) - Primary buyer persona
+//   - northStar: string (required, 0..200 chars) - North Star KPI
+//   - painPoints: string (required, 0..500 chars) - Comma-separated audience pain points
+//   - websiteUrl: string (required, 0..300 chars) - Website URL
+//   - instagram: string (required, 0..120 chars) - Instagram handle
+//   - linkedin: string (required, 0..200 chars) - LinkedIn page URL
+//   - whatsapp: string (required, 0..60 chars) - WhatsApp Business contact
+//   - gbpEnabled: bool (required) - Whether Google Business Profile is enabled
+//   - gbpCategory: string (required, 0..120 chars) - GBP primary category
+//   - gbpPostDay: string (required, 0..20 chars) - Weekly GBP post day
+//   - createdAt: timestamp (required, immutable, == request.time on create) - Creation server timestamp
+//   - updatedAt: timestamp (required, == request.time on create & update) - Last-updated server timestamp
+//
+// ===============================================================
+// Access Matrix
+// ===============================================================
+//
+// Path                 | get         | list        | create              | update                    | delete
+// ---------------------|-------------|-------------|---------------------|---------------------------|-------------
+// /brands/{brandId}    | doc owner   | doc owner   | auth + valid brand  | doc owner + valid brand + | doc owner
+//                      |             | (scoped by  | + ownerId == uid +  | immutable ownerId &       |
+//                      |             | ownerId)    | server timestamps   | createdAt + updatedAt     |
+// All other paths      | deny        | deny        | deny                | deny                      | deny
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    function hasExactFields(data, fields) {
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields);
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidBrand(data) {
+      let allowedFields = [
+        'ownerId', 'brandName', 'slug', 'niche', 'region', 'oneLiner',
+        'coreOffer', 'workflow', 'tones', 'primaryHex', 'accentHex',
+        'persona', 'northStar', 'painPoints', 'websiteUrl', 'instagram',
+        'linkedin', 'whatsapp', 'gbpEnabled', 'gbpCategory', 'gbpPostDay',
+        'createdAt', 'updatedAt'
+      ];
+      return hasExactFields(data, allowedFields) &&
+             isNonEmptyString(data.ownerId, 128) &&
+             isNonEmptyString(data.brandName, 120) &&
+             isNonEmptyString(data.slug, 120) &&
+             data.slug.matches('^[a-z0-9-]+$') &&
+             isNonEmptyString(data.niche, 120) &&
+             isNonEmptyString(data.region, 120) &&
+             isNonEmptyString(data.oneLiner, 300) &&
+             isBoundedString(data.coreOffer, 300) &&
+             data.workflow is string &&
+             data.workflow in ['launch', 'weekly-content', 'paid-ads', 'local-gbp'] &&
+             data.tones is list &&
+             data.tones.size() >= 1 &&
+             data.tones.size() <= 8 &&
+             data.primaryHex is string &&
+             data.primaryHex.size() == 7 &&
+             data.primaryHex.matches('^#[0-9a-fA-F]{6}$') &&
+             data.accentHex is string &&
+             data.accentHex.size() == 7 &&
+             data.accentHex.matches('^#[0-9a-fA-F]{6}$') &&
+             isBoundedString(data.persona, 200) &&
+             isBoundedString(data.northStar, 200) &&
+             isBoundedString(data.painPoints, 500) &&
+             isBoundedString(data.websiteUrl, 300) &&
+             isBoundedString(data.instagram, 120) &&
+             isBoundedString(data.linkedin, 200) &&
+             isBoundedString(data.whatsapp, 60) &&
+             data.gbpEnabled is bool &&
+             isBoundedString(data.gbpCategory, 120) &&
+             isBoundedString(data.gbpPostDay, 20) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /brands/{brandId} {
+      allow get: if isDocOwner();
+      allow list: if isDocOwner();
+      allow delete: if isDocOwner();
+
+      allow create: if isAuthenticated() &&
+                       request.resource.data.ownerId == request.auth.uid &&
+                       isValidBrand(request.resource.data) &&
+                       request.resource.data.createdAt == request.time &&
+                       request.resource.data.updatedAt == request.time;
+
+      allow update: if isDocOwner() &&
+                       isValidBrand(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['ownerId', 'createdAt']) &&
+                       request.resource.data.updatedAt == request.time;
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

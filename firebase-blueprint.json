@@ -1,0 +1,47 @@
+{
+  "entities": {
+    "BrandProfile": {
+      "title": "Brand Profile",
+      "description": "Saved Brand OS intake profile owned by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of the owner", "maxLength": 128 },
+        "brandName": { "type": "string", "description": "Brand or business name", "maxLength": 120 },
+        "slug": { "type": "string", "description": "URL-safe brand slug", "maxLength": 120, "pattern": "^[a-z0-9-]+$" },
+        "niche": { "type": "string", "description": "Industry or niche", "maxLength": 120 },
+        "region": { "type": "string", "description": "Primary market or city", "maxLength": 120 },
+        "oneLiner": { "type": "string", "description": "One-sentence positioning statement", "maxLength": 300 },
+        "coreOffer": { "type": "string", "description": "Flagship offer or guarantee", "maxLength": 300 },
+        "workflow": { "type": "string", "description": "Selected workflow key", "maxLength": 32 },
+        "tones": { "type": "array", "description": "Selected brand voice tones", "maxItems": 8 },
+        "primaryHex": { "type": "string", "description": "Primary brand color hex", "maxLength": 7, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "accentHex": { "type": "string", "description": "Accent brand color hex", "maxLength": 7, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "persona": { "type": "string", "description": "Primary buyer persona", "maxLength": 200 },
+        "northStar": { "type": "string", "description": "North Star KPI", "maxLength": 200 },
+        "painPoints": { "type": "string", "description": "Comma-separated audience pain points", "maxLength": 500 },
+        "websiteUrl": { "type": "string", "description": "Website URL", "maxLength": 300 },
+        "instagram": { "type": "string", "description": "Instagram handle", "maxLength": 120 },
+        "linkedin": { "type": "string", "description": "LinkedIn page URL", "maxLength": 200 },
+        "whatsapp": { "type": "string", "description": "WhatsApp Business contact", "maxLength": 60 },
+        "gbpEnabled": { "type": "boolean", "description": "Whether Google Business Profile is enabled" },
+        "gbpCategory": { "type": "string", "description": "GBP primary category", "maxLength": 120 },
+        "gbpPostDay": { "type": "string", "description": "Weekly GBP post day", "maxLength": 20 },
+        "createdAt": { "type": "timestamp", "description": "Document creation server timestamp" },
+        "updatedAt": { "type": "timestamp", "description": "Document last-updated server timestamp" }
+      },
+      "required": [
+        "ownerId", "brandName", "slug", "niche", "region", "oneLiner",
+        "coreOffer", "workflow", "tones", "primaryHex", "accentHex",
+        "persona", "northStar", "painPoints", "websiteUrl", "instagram",
+        "linkedin", "whatsapp", "gbpEnabled", "gbpCategory", "gbpPostDay",
+        "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/brands/{brandId}": {
+      "schema": "BrandProfile",
+      "description": "Private per-owner Brand OS intake profiles"
+    }
+  }
+}
