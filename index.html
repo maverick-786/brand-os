@@ -249,6 +249,8 @@
       .mode-simple .tablist { display: grid; grid-template-columns: repeat(3, 1fr); overflow-x: visible; padding: 0; }
       .mode-simple [role="tab"] { padding: 0.65rem 0.35rem; font-size: 0.76rem; text-align: center; justify-content: center; }
       .mode-simple .tablist-wrap::after { display: none; }
+      .goal-pill { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+      .mode-toggle button { min-height: 36px; padding: 0.35rem 0.75rem; }
     }
     .simple-only { display: none; }
     .mode-simple .simple-only { display: block; }
@@ -575,7 +577,7 @@
                   <input id="raw-media-source" type="text" placeholder="Or paste a Google Drive folder link" class="field-input" style="font-size:0.8rem;padding:0.4rem 0.65rem" />
                   <div id="connected-clips-list" class="muted" style="font-size:0.74rem"></div>
                 </div>
-                <div style="display:flex;flex-direction:column;gap:0.4rem;padding-top:0.45rem;border-top:1px dashed var(--border)">
+                <div class="adv-only" style="display:flex;flex-direction:column;gap:0.4rem;padding-top:0.45rem;border-top:1px dashed var(--border)">
                   <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.45rem">
                     <span style="font-size:0.8rem;font-weight:600">Video Studio (Reel Factory)</span>
                     <div style="display:flex;gap:0.35rem;flex-wrap:wrap">
@@ -583,7 +585,7 @@
                       <a id="link-open-rf" href="http://127.0.0.1:8800" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Open Studio</a>
                     </div>
                   </div>
-                  <input id="rf-url-input" type="url" value="http://127.0.0.1:8800" placeholder="http://127.0.0.1:8800" class="field-input adv-only" style="font-size:0.8rem;padding:0.38rem 0.6rem" />
+                  <input id="rf-url-input" type="url" value="http://127.0.0.1:8800" placeholder="http://127.0.0.1:8800" class="field-input" style="font-size:0.8rem;padding:0.38rem 0.6rem" />
                   <span id="rf-bridge-status" class="muted" style="font-size:0.74rem" aria-live="polite">Sends your brief, captions &amp; clip list straight to your local/Docker Reel Factory (keeps posting off until you approve).</span>
                 </div>
                 <div class="progress-track" aria-hidden="true"><div id="run-progress-fill" class="progress-fill"></div></div>

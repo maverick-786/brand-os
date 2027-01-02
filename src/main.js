@@ -72,6 +72,38 @@ const WORKFLOWS = {
   },
 };
 
+const FRIENDLY_TITLES = {
+  'research-pipeline:competitor-intel': 'Competitor Research',
+  'research-pipeline:audience-trends': 'Trending Topic Ideas',
+  'marketing-pipeline:brand-setup': 'Brand Story & Offer',
+  'writing-pipeline:brand-voice': 'Brand Voice & Launch Copy',
+  'writing-pipeline:social-copy': 'Ready-to-Post Captions',
+  'writing-pipeline:scripts-hooks': 'Ad Hooks & 15s Scripts',
+  'website-design-pipeline:landing': 'Website Layout & Brief',
+  'graphics-pipeline:brand-kit': 'Logo, Colors & Brand Kit',
+  'graphics-pipeline:social-carousels': 'Carousel & Graphic Ideas',
+  'graphics-pipeline:ai-product-shots': 'Static Ad Visual Briefs',
+  'video-pipeline:shorts': 'Short Video / Reel Plan',
+  'animation-pipeline:web-ui': 'Motion & Animation Plan',
+  'social-media-pipeline:multi-platform': 'Weekly Social Posting Plan',
+  'social-media-pipeline:instagram': 'Instagram & WhatsApp Posts',
+  'seo-pipeline:local-gbp': 'Google Business & Local SEO',
+  'seo-pipeline:youtube-social-seo': 'Hashtags & Search Terms',
+  'ads-pipeline:paid-social': 'Paid Ad Campaign Plan',
+  'ads-pipeline:ugc-video-ads': 'Ad Safety & Launch Check',
+  'n8n-pipeline:content-ops': 'Auto-Posting Checklist',
+  'n8n-pipeline:social-reporting': 'Weekly Results Tracker',
+};
+
+const TONE_LABELS = {
+  direct: 'Clear & Direct',
+  warm: 'Warm & Friendly',
+  'evidence-backed': 'Fact-Based',
+  bold: 'Bold',
+  witty: 'Playful',
+  'editorial-luxury': 'Premium',
+};
+
 const $ = (id) => document.getElementById(id);
 const slugify = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-brand';
 
@@ -523,7 +555,8 @@ function render() {
   $('swatch-badge').style.background = rec.primaryHex;
   $('swatch-badge').style.borderColor = rec.accentHex;
   $('preview-title').textContent = rec.brandName;
-  $('preview-sub').textContent = `${rec.niche} · ${rec.region} · Voice: ${rec.tones.join(', ')}`;
+  const friendlyTones = rec.tones.map((t) => TONE_LABELS[t] || t);
+  $('preview-sub').textContent = `${rec.niche} · ${rec.region} · Tone: ${friendlyTones.join(', ')}`;
   const goalNames = { launch: 'Full Launch', 'weekly-content': 'Weekly Posts', 'paid-ads': 'Video Ads', 'local-gbp': 'Google Maps' };
   $('preview-pill-wf').textContent = `${goalNames[rec.workflow] || rec.workflow} · ${wf.chain.length} steps`;
   document.querySelectorAll('.goal-pill').forEach((p) => {
@@ -1108,16 +1141,19 @@ async function runAllSteps() {
   isRunningAll = true;
   $('btn-run-all').disabled = true;
   $('btn-stop-run').style.display = 'inline-flex';
-  for (let i = 0; i < wf.chain.length; i++) {
-    if (!isRunningAll) break;
-    const ok = await runStep(i);
-    if (!ok) break;
-  }
-  isRunningAll = false;
-  $('btn-run-all').disabled = false;
-  $('btn-stop-run').style.display = 'none';
-  if (!getApiKey()) {
-    $('run-status').textContent = `Done! Created ${wf.chain.length} sample previews. Add a free AI key anytime to generate custom writing.`;
+  try {
+    for (let i = 0; i < wf.chain.length; i++) {
+      if (!isRunningAll) break;
+      const ok = await runStep(i);
+      if (!ok) break;
+    }
+    if (!getApiKey()) {
+      $('run-status').textContent = `Done! Created ${wf.chain.length} sample previews. Add a free AI key anytime to generate custom writing.`;
+    }
+  } finally {
+    isRunningAll = false;
+    $('btn-run-all').disabled = false;
+    $('btn-stop-run').style.display = 'none';
   }
 }
 
