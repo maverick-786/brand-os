@@ -120,6 +120,25 @@ function setRawMediaSource(slug, val) {
     localStorage.setItem(MEDIA_STORAGE, JSON.stringify(map));
   } catch {}
 }
+const CLIPS_STORAGE = 'brand_os_media_clips_v1';
+function getConnectedClips(slug) {
+  try {
+    const map = JSON.parse(localStorage.getItem(CLIPS_STORAGE) || '{}');
+    return Array.isArray(map[slug]) ? map[slug] : [];
+  } catch { return []; }
+}
+function setConnectedClips(slug, clips) {
+  try {
+    const map = JSON.parse(localStorage.getItem(CLIPS_STORAGE) || '{}');
+    if (clips && clips.length) map[slug] = clips;
+    else delete map[slug];
+    localStorage.setItem(CLIPS_STORAGE, JSON.stringify(map));
+  } catch {}
+}
+function formatClipSize(bytes) {
+  const mb = (bytes || 0) / (1024 * 1024);
+  return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, Math.round((bytes || 0) / 1024))} KB`;
+}
 
 const RF_PRESETS = {
   'nia-hyderabad': {
@@ -586,6 +605,21 @@ function render() {
   if (mediaInput && document.activeElement !== mediaInput) {
     mediaInput.value = getRawMediaSource(ctx.slug);
   }
+  const clips = getConnectedClips(ctx.slug);
+  const mediaBadge = $('media-count-badge');
+  if (mediaBadge) mediaBadge.textContent = `${clips.length} connected`;
+  const clearMediaBtn = $('btn-clear-media');
+  if (clearMediaBtn) clearMediaBtn.style.display = (clips.length || getRawMediaSource(ctx.slug)) ? 'inline-flex' : 'none';
+  const clipsListEl = $('connected-clips-list');
+  if (clipsListEl) {
+    if (!clips.length) {
+      clipsListEl.textContent = 'No local clips connected yet — files stay private on your device (nothing is uploaded).';
+    } else {
+      const shown = clips.slice(0, 6).map((c) => `${escapeHtml(c.relPath || c.name)} (${escapeHtml(formatClipSize(c.size))})`).join(' · ');
+      const extra = clips.length > 6 ? ` · +${clips.length - 6} more` : '';
+      clipsListEl.innerHTML = `<strong>Connected:</strong> ${shown}${extra}`;
+    }
+  }
   document.querySelectorAll('.rf-preset').forEach((chip) => {
     chip.dataset.active = String(chip.dataset.rf === activePresetSlug);
   });
@@ -904,11 +938,16 @@ function downloadReelFactoryBundle() {
   const wf = WORKFLOWS[rec.workflow] || WORKFLOWS.launch;
   const yaml = buildBrandYaml(rec, ctx);
   const mediaSrc = getRawMediaSource(ctx.slug);
+  const clips = getConnectedClips(ctx.slug);
+  const clipsBlock = clips.length
+    ? `\n**Connected Clips (${clips.length}):**\n${clips.map((c) => `- ${c.relPath || c.name} (${formatClipSize(c.size)})`).join('\n')}`
+    : '';
   const parts = [
     `# Reel Factory Handoff Pack — ${ctx.brand_name}`,
     `Generated from Brand OS (${rec.workflow} · ${wf.chain.length} pipelines).`,
     `Place \`brand.yaml\` in \`~/ReelStudio/brands/${ctx.slug}/brand.yaml\` and copy each deliverable into \`~/ReelStudio/jobs/<id>/\`.`,
     mediaSrc ? `\n**Raw Media Source (Drive / Local):** \`${mediaSrc}\`` : '',
+    clipsBlock,
     ``,
     `## brand.yaml`,
     `\`\`\`yaml`,
@@ -1110,6 +1149,104 @@ $('btn-dl-brand-yaml').addEventListener('click', () => {
 });
 $('btn-dl-rf-bundle').addEventListener('click', downloadReelFactoryBundle);
 $('btn-dl-rf-bundle-2').addEventListener('click', downloadReelFactoryBundle);
+
+function handlePickedMedia(fileList) {
+  const rec = getFormRecord();
+  const files = [...(fileList || [])].filter((f) => /^(video|image)\//i.test(f.type) || /\.(mp4|mov|m4v|jpg|jpeg|png|webp)$/i.test(f.name));
+  if (!files.length) return;
+  const manifest = files.map((f) => ({
+    name: f.name,
+    relPath: f.webkitRelativePath || f.name,
+    size: f.size || 0,
+    type: f.type || 'media',
+  }));
+  const existing = getConnectedClips(rec.slug);
+  const seen = new Set(existing.map((c) => c.relPath));
+  const merged = [...existing, ...manifest.filter((c) => !seen.has(c.relPath))];
+  setConnectedClips(rec.slug, merged);
+  render();
+  $('run-status').textContent = `Connected ${manifest.length} media file(s) locally (nothing uploaded).`;
+}
+
+$('raw-media-folder-input')?.addEventListener('change', (e) => {
+  handlePickedMedia(e.target.files);
+  e.target.value = '';
+});
+$('raw-media-files-input')?.addEventListener('change', (e) => {
+  handlePickedMedia(e.target.files);
+  e.target.value = '';
+});
+$('raw-media-source')?.addEventListener('input', (e) => {
+  const rec = getFormRecord();
+  setRawMediaSource(rec.slug, e.target.value.trim());
+});
+$('btn-clear-media')?.addEventListener('click', () => {
+  const rec = getFormRecord();
+  setConnectedClips(rec.slug, []);
+  setRawMediaSource(rec.slug, '');
+  if ($('raw-media-source')) $('raw-media-source').value = '';
+  render();
+  $('run-status').textContent = 'Cleared connected media clips.';
+});
+
+const RF_URL_STORAGE = 'brand_os_rf_url_v1';
+function getRfBaseUrl() {
+  try {
+    return ($('rf-url-input')?.value || localStorage.getItem(RF_URL_STORAGE) || 'http://127.0.0.1:8800').trim().replace(/\/+$/, '');
+  } catch {
+    return 'http://127.0.0.1:8800';
+  }
+}
+$('rf-url-input')?.addEventListener('change', (e) => {
+  const val = e.target.value.trim().replace(/\/+$/, '') || 'http://127.0.0.1:8800';
+  try { localStorage.setItem(RF_URL_STORAGE, val); } catch {}
+  if ($('link-open-rf')) $('link-open-rf').href = val;
+});
+
+$('btn-send-rf')?.addEventListener('click', async () => {
+  const rec = getFormRecord();
+  const ctx = getBrandContextJson(rec);
+  const wf = WORKFLOWS[rec.workflow] || WORKFLOWS.launch;
+  const base = getRfBaseUrl();
+  const statusEl = $('rf-bridge-status');
+  const findOutput = (re) => {
+    for (let i = 0; i < wf.chain.length; i++) {
+      const [repo, , handoff] = wf.chain[i];
+      if (re.test(`${repo} ${handoff}`)) {
+        const val = stepOutputs[getStepKey(ctx.slug, rec.workflow, i)];
+        if (val) return val;
+      }
+    }
+    return '';
+  };
+  const payload = {
+    brand: ctx.slug,
+    route: 'reel',
+    platform: 'both',
+    brief_md: findOutput(/brief|positioning|brand-setup|dossier/i) || `# ${ctx.brand_name}\n${ctx.identity.one_liner}\n\nOffer: ${ctx.identity.core_offer}`,
+    script_md: findOutput(/script|video|reel|voice/i),
+    caption_meta: findOutput(/social|copy|launch-calendar|weekly-posts/i),
+    caption_linkedin: findOutput(/linkedin|social|copy/i),
+    style_preferences: ctx.reel_factory || {},
+    raw_media_source: getRawMediaSource(ctx.slug),
+    connected_clips: getConnectedClips(ctx.slug),
+  };
+  statusEl.textContent = `Sending "${ctx.brand_name}" to Reel Factory (${base})…`;
+  try {
+    const resp = await fetch(`${base}/api/jobs/import`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data?.error || `HTTP ${resp.status}`);
+    const jid = data.id;
+    const jobUrl = `${base}/pipeline/${jid}`;
+    statusEl.innerHTML = `<strong>Created Job #${escapeHtml(jid)}!</strong> Skipped steps: ${(data.skip_steps || []).join(', ') || 'none'}. <a href="${escapeHtml(jobUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:700;text-decoration:underline">Open Job in Reel Factory →</a>`;
+  } catch (err) {
+    statusEl.innerHTML = `Could not reach Reel Factory at <code>${escapeHtml(base)}</code>. Start your local/Docker studio (<code>docker compose up</code>) — or click <strong>Download Pack</strong> to import later.`;
+  }
+});
 
 document.querySelectorAll('.rf-preset').forEach((btn) => {
   btn.addEventListener('click', () => {
