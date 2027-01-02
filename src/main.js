@@ -505,7 +505,11 @@ function render() {
   $('swatch-badge').style.borderColor = rec.accentHex;
   $('preview-title').textContent = rec.brandName;
   $('preview-sub').textContent = `${rec.niche} · ${rec.region} · Voice: ${rec.tones.join(', ')}`;
-  $('preview-pill-wf').textContent = `${rec.workflow} · ${wf.chain.length} pipelines`;
+  const goalNames = { launch: 'Full Launch', 'weekly-content': 'Weekly Posts', 'paid-ads': 'Video Ads', 'local-gbp': 'Google Maps' };
+  $('preview-pill-wf').textContent = `${goalNames[rec.workflow] || rec.workflow} · ${wf.chain.length} steps`;
+  document.querySelectorAll('.goal-pill').forEach((p) => {
+    p.setAttribute('aria-pressed', String(p.dataset.goal === rec.workflow));
+  });
 
   let doneCount = 0;
   let anyOutputs = false;
@@ -938,13 +942,31 @@ function downloadReelFactoryBundle() {
   $('run-status').textContent = `Exported Reel Factory handoff pack for "${ctx.brand_name}".`;
 }
 
+function buildSampleOutput(ctx, repo, track, desc, handoff) {
+  const title = FRIENDLY_TITLES[`${repo}:${track}`] || repo;
+  const offer = ctx.identity?.core_offer || 'Book a free intro visit';
+  const pain = ctx.audience_personas?.[0]?.pain_points?.[0] || 'finding a brand they can trust';
+  return [
+    `> **Sample Preview** *(add your free AI key anytime on the Plan tab for custom writing)*`,
+    ``,
+    `## ${title} — ${ctx.brand_name}`,
+    `**Focus:** ${desc}`,
+    ``,
+    `### Key Direction`,
+    `- **Who it's for:** ${ctx.audience_personas?.[0]?.name || 'Your ideal customers'} in ${ctx.region}`,
+    `- **Main problem we solve:** ${pain}`,
+    `- **What to highlight:** ${ctx.identity?.one_liner || ctx.niche}`,
+    `- **Call to action:** ${offer}`,
+    ``,
+    `### Ready-to-Use Draft`,
+    `Tired of ${pain}? At **${ctx.brand_name}**, we make ${ctx.niche.toLowerCase()} feel effortless for people in ${ctx.region}.`,
+    ``,
+    `${offer} — message us on ${ctx.channels?.instagram || 'Instagram'} or visit ${ctx.channels?.website_url || 'our page'} today.`,
+  ].join('\n');
+}
+
 async function runStep(idx) {
   const apiKey = getApiKey();
-  if (!apiKey) {
-    $('api-key-input').focus();
-    $('run-status').textContent = 'Paste your free Gemini API key above and click Save Key first.';
-    return false;
-  }
   const rec = getFormRecord();
   const ctx = getBrandContextJson(rec);
   const wf = WORKFLOWS[rec.workflow] || WORKFLOWS.launch;
@@ -954,6 +976,17 @@ async function runStep(idx) {
   const key = getStepKey(ctx.slug, rec.workflow, idx);
   const preset = RF_PRESETS[rec.slug] || {};
   const mediaSrc = getRawMediaSource(ctx.slug);
+
+  // Instant no-key sample preview so novices never hit a dead-end wall
+  if (!apiKey) {
+    stepOutputs[key] = buildSampleOutput(ctx, repo, track, desc, handoff);
+    stepStates[key] = 'done';
+    stepErrors[key] = '';
+    persistStepOutputs();
+    $('run-status').textContent = `Created sample preview for Step ${idx + 1}. Add a free AI key anytime for custom writing.`;
+    render();
+    return true;
+  }
 
   // Chain previous completed step outputs (trimmed for context window)
   const prior = [];
@@ -1031,11 +1064,6 @@ async function runStep(idx) {
 }
 
 async function runAllSteps() {
-  if (!getApiKey()) {
-    $('api-key-input').focus();
-    $('run-status').textContent = 'Paste your free Gemini API key above and click Save Key first.';
-    return;
-  }
   const rec = getFormRecord();
   const wf = WORKFLOWS[rec.workflow] || WORKFLOWS.launch;
   isRunningAll = true;
@@ -1049,6 +1077,9 @@ async function runAllSteps() {
   isRunningAll = false;
   $('btn-run-all').disabled = false;
   $('btn-stop-run').style.display = 'none';
+  if (!getApiKey()) {
+    $('run-status').textContent = `Done! Created ${wf.chain.length} sample previews. Add a free AI key anytime to generate custom writing.`;
+  }
 }
 
 $('btn-save-key').addEventListener('click', () => {
@@ -1089,14 +1120,103 @@ document.querySelectorAll('.rf-preset').forEach((btn) => {
   });
 });
 
+const SIMPLE_TEMPLATES = {
+  coffee: {
+    brandName: 'Kora Brew Coffee',
+    niche: 'Specialty Coffee Shop',
+    region: 'Bengaluru, India',
+    oneLiner: 'Single-origin pour-overs roasted fresh every morning in Indiranagar.',
+    coreOffer: 'First tasting flight 50% off + weekly fresh-bean subscription',
+    workflow: 'weekly-content',
+    tones: ['direct', 'warm', 'evidence-backed'],
+    primaryHex: '#1C1917',
+    accentHex: '#C2410C',
+    persona: 'Founders, designers & remote workers (24–40)',
+    northStar: '60 walk-ins & 25 subscriptions/week',
+    painPoints: 'Burnt chain coffee, noisy cafes, stale beans',
+    websiteUrl: 'https://korabrew.in',
+    instagram: '@korabrew.blr',
+    linkedin: '',
+    whatsapp: '+91-98450-12345',
+    gbpEnabled: true,
+    gbpCategory: 'Coffee Shop',
+    gbpPostDay: 'Tuesday',
+  },
+  wellness: {
+    brandName: 'Calm Path Wellness',
+    niche: 'Holistic Wellness & Coaching',
+    region: 'Mumbai, India & Online',
+    oneLiner: 'Practical mindfulness and stress-recovery coaching for busy professionals.',
+    coreOffer: 'Free 20-minute clarity call',
+    workflow: 'launch',
+    tones: ['warm', 'editorial-luxury', 'direct'],
+    primaryHex: '#58406F',
+    accentHex: '#D9B87E',
+    persona: 'Working adults (25–48) feeling burnt out',
+    northStar: '15 clarity calls/week',
+    painPoints: 'Chronic stress, trouble switching off, generic advice',
+    websiteUrl: '',
+    instagram: '@calmpath.wellness',
+    linkedin: '',
+    whatsapp: '',
+    gbpEnabled: true,
+    gbpCategory: 'Wellness Center',
+    gbpPostDay: 'Wednesday',
+  },
+  bakery: {
+    brandName: 'Warm Crumb Bakery',
+    niche: 'Artisan Bakery & Cakes',
+    region: 'Hyderabad, India',
+    oneLiner: 'Small-batch sourdough, pastries, and celebration cakes baked fresh daily.',
+    coreOffer: '10% off your first weekend pastry box',
+    workflow: 'local-gbp',
+    tones: ['warm', 'direct'],
+    primaryHex: '#541F0F',
+    accentHex: '#C9A24A',
+    persona: 'Local families & office teams',
+    northStar: '40 weekend orders/week',
+    painPoints: 'Dry premade cakes, late delivery, inconsistent taste',
+    websiteUrl: '',
+    instagram: '@warmcrumb.hyd',
+    linkedin: '',
+    whatsapp: '',
+    gbpEnabled: true,
+    gbpCategory: 'Bakery',
+    gbpPostDay: 'Friday',
+  },
+};
+
+document.querySelectorAll('.tpl-preset').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const tpl = SIMPLE_TEMPLATES[btn.dataset.tpl];
+    if (!tpl) return;
+    activePresetSlug = null;
+    loadRecordIntoForm(tpl, null);
+    $('form-status').textContent = `Loaded example: ${tpl.brandName}. Edit any field to make it yours!`;
+  });
+});
+
+document.querySelectorAll('.goal-pill').forEach((pill) => {
+  pill.addEventListener('click', () => {
+    $('workflow').value = pill.dataset.goal;
+    render();
+  });
+});
+
 function populateStyleSelects() {
+  const cleanLabel = (raw) =>
+    String(raw)
+      .replace(/\s*\((?:SVG|three\.js)\)/gi, '')
+      .replace(/-/g, ' ')
+      .replace(/\b\w/g, (c) => c.toUpperCase())
+      .trim();
   const fillSelect = (id, items) => {
     const el = $(id);
     if (!el || !Array.isArray(items)) return;
     el.innerHTML = items.map((item) => {
       const val = typeof item === 'string' ? item : item.id;
-      const label = typeof item === 'string' ? item : (item.name || item.id);
-      return `<option value="${escapeHtml(val)}">${escapeHtml(label)}</option>`;
+      const raw = typeof item === 'string' ? item : (item.name || item.id);
+      return `<option value="${escapeHtml(val)}">${escapeHtml(cleanLabel(raw))}</option>`;
     }).join('');
   };
   fillSelect('rfAnimationStyle', stylesCatalog.animation_styles);

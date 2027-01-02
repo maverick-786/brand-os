@@ -235,6 +235,24 @@
     .mode-toggle button[aria-pressed="true"] { background: var(--primary); color: var(--primary-fg); }
     .key-help-link { font-size: 0.74rem; color: var(--accent); font-weight: 600; text-decoration: underline; white-space: nowrap; }
     .step-title-human { font-weight: 700; font-size: 0.9rem; color: var(--fg); }
+    #completion-badge { white-space: nowrap; flex-shrink: 0; }
+    .goal-pills { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.45rem; }
+    @media (min-width: 640px) { .goal-pills { grid-template-columns: repeat(4, 1fr); } }
+    .goal-pill {
+      padding: 0.5rem 0.65rem; border-radius: 0.6rem; border: 1px solid var(--border);
+      background: var(--card); color: var(--fg); font-size: 0.78rem; font-weight: 600;
+      cursor: pointer; text-align: center;
+    }
+    .goal-pill[aria-pressed="true"] { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    @media (max-width: 639px) {
+      .preview-head { flex-direction: column; align-items: flex-start; }
+      .mode-simple .tablist { display: grid; grid-template-columns: repeat(3, 1fr); overflow-x: visible; padding: 0; }
+      .mode-simple [role="tab"] { padding: 0.65rem 0.35rem; font-size: 0.76rem; text-align: center; justify-content: center; }
+      .mode-simple .tablist-wrap::after { display: none; }
+    }
+    .simple-only { display: none; }
+    .mode-simple .simple-only { display: block; }
+    .mode-simple .simple-only-flex { display: flex; }
   </style>
 </head>
 <body class="mode-simple">
@@ -275,8 +293,14 @@
       <div id="saved-list" style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center">
         <span class="muted">Sign in with Google to save your brands and switch anytime.</span>
       </div>
-      <div class="rf-presets" style="width:100%;border-top:1px solid var(--border);padding-top:0.5rem">
-        <span class="muted" style="font-weight:600">Quick-load a brand:</span>
+      <div class="rf-presets simple-only-flex" style="width:100%;border-top:1px solid var(--border);padding-top:0.5rem;flex-wrap:wrap;align-items:center;gap:0.35rem">
+        <span class="muted" style="font-weight:600">Try a template:</span>
+        <button type="button" class="saved-chip tpl-preset" data-tpl="coffee">Coffee Shop</button>
+        <button type="button" class="saved-chip tpl-preset" data-tpl="wellness">Wellness Coach</button>
+        <button type="button" class="saved-chip tpl-preset" data-tpl="bakery">Local Bakery</button>
+      </div>
+      <div class="rf-presets adv-only" style="width:100%;border-top:1px solid var(--border);padding-top:0.5rem">
+        <span class="muted" style="font-weight:600">Reel Factory Kits:</span>
         <button type="button" class="saved-chip rf-preset" data-rf="nia-hyderabad">NIA Hyderabad</button>
         <button type="button" class="saved-chip rf-preset" data-rf="the-weekender-edit">The Weekender Edit</button>
         <button type="button" class="saved-chip rf-preset" data-rf="tya-club">TYA Club</button>
@@ -288,7 +312,7 @@
     <main class="grid">
       <!-- LEFT: Brand Intake Form -->
       <section class="card card-pad" aria-label="Brand Intake Form">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.85rem">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.85rem">
           <h2>1. Tell Us About Your Brand</h2>
           <span id="completion-badge" class="badge">0% ready</span>
         </div>
@@ -296,8 +320,8 @@
         <div id="brand-doc-drop" style="padding:0.75rem 0.9rem;margin-bottom:1.1rem;border:1.5px dashed var(--border);border-radius:0.65rem;background:var(--bg);display:flex;flex-direction:column;gap:0.45rem">
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem">
             <div>
-              <strong style="font-size:0.8125rem">Auto-fill from a brand document</strong>
-              <div class="muted" style="font-size:0.74rem">Upload a PDF, image, TXT, MD, <code>brand.yaml</code>, or <code>brand-context.json</code>.</div>
+              <strong style="font-size:0.8125rem">Auto-fill from a file</strong>
+              <div class="muted" style="font-size:0.74rem">Upload your brochure, menu, PDF, or logo.<span class="adv-only"> (Also accepts <code>brand.yaml</code> or <code>brand-context.json</code>.)</span></div>
             </div>
             <label class="btn btn-primary btn-sm" style="cursor:pointer">
               Upload Document
@@ -309,125 +333,125 @@
 
         <form id="intake-form" novalidate>
           <fieldset>
-            <legend>A. Brand Identity &amp; Voice</legend>
+            <legend>A. Your Brand Basics</legend>
             <div>
-              <label class="field-label" for="brandName">Brand Name *</label>
-              <span id="brandName-hint" class="hint">Company, personal brand, or local business name.</span>
+              <label class="field-label" for="brandName">Business or Brand Name *</label>
+              <span id="brandName-hint" class="hint">What your customers know you as.</span>
               <input id="brandName" type="text" required minlength="2" maxlength="120" placeholder="e.g. Kora Brew Coffee" aria-describedby="brandName-hint" data-error="brandName-error" class="field-input" />
-              <div id="brandName-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter a brand name (2–120 characters).</div>
+              <div id="brandName-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter a name (2–120 characters).</div>
             </div>
 
             <div class="grid-2">
               <div>
-                <label class="field-label" for="niche">Niche / Industry *</label>
-                <span id="niche-hint" class="hint">Category or vertical.</span>
+                <label class="field-label" for="niche">What kind of business? *</label>
+                <span id="niche-hint" class="hint">e.g. Cafe, Salon, Coach.</span>
                 <input id="niche" type="text" required minlength="2" maxlength="120" placeholder="Specialty Coffee Cafe" aria-describedby="niche-hint" data-error="niche-error" class="field-input" />
-                <div id="niche-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter your niche.</div>
+                <div id="niche-error" class="error-msg"><span role="img" aria-label="Error">!</span> Tell us what kind of business.</div>
               </div>
               <div>
-                <label class="field-label" for="region">Primary Market / City *</label>
-                <span id="region-hint" class="hint">Used for SEO, GBP &amp; ads.</span>
+                <label class="field-label" for="region">Your city or market *</label>
+                <span id="region-hint" class="hint">Where your customers are.</span>
                 <input id="region" type="text" required minlength="2" maxlength="120" placeholder="Bengaluru, India" aria-describedby="region-hint" data-error="region-error" class="field-input" />
-                <div id="region-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter your target market.</div>
+                <div id="region-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter your city or market.</div>
               </div>
             </div>
 
             <div>
-              <label class="field-label" for="oneLiner">One-Line Positioning *</label>
-              <span id="oneLiner-hint" class="hint">Who you help + the measurable outcome.</span>
-              <textarea id="oneLiner" rows="2" required minlength="8" maxlength="300" placeholder="e.g. Single-origin pour-overs roasted fresh daily." aria-describedby="oneLiner-hint" data-error="oneLiner-error" class="field-input"></textarea>
-              <div id="oneLiner-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter a positioning statement (8–300 chars).</div>
+              <label class="field-label" for="oneLiner">Describe what you do in one sentence *</label>
+              <span id="oneLiner-hint" class="hint">What makes you worth choosing?</span>
+              <textarea id="oneLiner" rows="3" required minlength="8" maxlength="300" placeholder="e.g. Single-origin pour-overs roasted fresh every morning." aria-describedby="oneLiner-hint" data-error="oneLiner-error" class="field-input"></textarea>
+              <div id="oneLiner-error" class="error-msg"><span role="img" aria-label="Error">!</span> Write a short description (8–300 chars).</div>
             </div>
 
             <div>
-              <label class="field-label" for="coreOffer">Core Flagship Offer</label>
-              <textarea id="coreOffer" rows="2" maxlength="300" placeholder="e.g. Free 30-min call · 1:1 session · 6-pack" class="field-input"></textarea>
+              <label class="field-label" for="coreOffer">Your main product or intro offer</label>
+              <textarea id="coreOffer" rows="2" maxlength="300" placeholder="e.g. Free 30-min call · 50% off first visit" class="field-input"></textarea>
             </div>
 
             <div>
-              <span class="field-label">Brand Voice Tone</span>
+              <span class="field-label">How should your brand sound?</span>
               <div class="tone-group" role="group" aria-label="Brand voice tone">
-                <button type="button" class="tone-chip" data-tone="direct" aria-pressed="true">Direct</button>
-                <button type="button" class="tone-chip" data-tone="warm" aria-pressed="true">Warm</button>
-                <button type="button" class="tone-chip" data-tone="evidence-backed" aria-pressed="true">Evidence-backed</button>
+                <button type="button" class="tone-chip" data-tone="direct" aria-pressed="true">Clear &amp; Direct</button>
+                <button type="button" class="tone-chip" data-tone="warm" aria-pressed="true">Warm &amp; Friendly</button>
+                <button type="button" class="tone-chip" data-tone="evidence-backed" aria-pressed="true">Fact-Based</button>
                 <button type="button" class="tone-chip" data-tone="bold" aria-pressed="false">Bold</button>
-                <button type="button" class="tone-chip" data-tone="witty" aria-pressed="false">Witty</button>
-                <button type="button" class="tone-chip" data-tone="editorial-luxury" aria-pressed="false">Editorial Luxury</button>
+                <button type="button" class="tone-chip" data-tone="witty" aria-pressed="false">Playful</button>
+                <button type="button" class="tone-chip" data-tone="editorial-luxury" aria-pressed="false">Premium</button>
               </div>
             </div>
 
             <div class="grid-2">
               <div>
-                <label class="field-label" for="primaryHex">Primary Color</label>
+                <label class="field-label" for="primaryHex">Main Color</label>
                 <div style="display:flex;align-items:center;gap:0.5rem">
                   <input id="primaryHex" type="color" value="#1C1917" style="width:2.5rem;height:2rem;border:1px solid var(--border);border-radius:0.4rem;cursor:pointer" />
-                  <code id="primaryHex-val">#1C1917</code>
+                  <code id="primaryHex-val" class="adv-only">#1C1917</code>
                 </div>
               </div>
               <div>
-                <label class="field-label" for="accentHex">Accent Color</label>
+                <label class="field-label" for="accentHex">Highlight Color</label>
                 <div style="display:flex;align-items:center;gap:0.5rem">
                   <input id="accentHex" type="color" value="#C2410C" style="width:2.5rem;height:2rem;border:1px solid var(--border);border-radius:0.4rem;cursor:pointer" />
-                  <code id="accentHex-val">#C2410C</code>
+                  <code id="accentHex-val" class="adv-only">#C2410C</code>
                 </div>
               </div>
             </div>
           </fieldset>
 
           <fieldset>
-            <legend>B. Audience &amp; Growth Goal</legend>
+            <legend>B. Your Customers &amp; Goal</legend>
             <div class="grid-2">
               <div>
-                <label class="field-label" for="persona">Primary Buyer Persona</label>
-                <input id="persona" type="text" maxlength="200" placeholder="e.g. Founders, 24–40" class="field-input" />
+                <label class="field-label" for="persona">Who are your ideal customers?</label>
+                <input id="persona" type="text" maxlength="200" placeholder="e.g. Busy founders, 24–40" class="field-input" />
               </div>
               <div>
-                <label class="field-label" for="northStar">North Star KPI</label>
-                <input id="northStar" type="text" maxlength="200" placeholder="e.g. 25 bookings/wk" class="field-input" />
+                <label class="field-label" for="northStar">Your main weekly goal</label>
+                <input id="northStar" type="text" maxlength="200" placeholder="e.g. 25 bookings/week" class="field-input" />
               </div>
             </div>
             <div>
-              <label class="field-label" for="painPoints">Top Customer Pain Points (comma-separated)</label>
-              <input id="painPoints" type="text" maxlength="500" placeholder="Burnt chain coffee, noisy cafes, stale beans" class="field-input" />
+              <label class="field-label" for="painPoints">What frustrates your customers today?</label>
+              <input id="painPoints" type="text" maxlength="500" placeholder="e.g. Burnt coffee, noisy cafes, slow service" class="field-input" />
             </div>
           </fieldset>
 
           <fieldset>
-            <legend>C. Channels &amp; Google Business Profile</legend>
+            <legend>C. Where People Find You</legend>
             <div class="grid-2">
               <div>
-                <label class="field-label" for="websiteUrl">Website URL</label>
-                <span id="websiteUrl-hint" class="hint">Include https://</span>
+                <label class="field-label" for="websiteUrl">Website (optional)</label>
+                <span id="websiteUrl-hint" class="hint">e.g. https://yourshop.com</span>
                 <input id="websiteUrl" type="url" maxlength="300" placeholder="https://korabrew.in" aria-describedby="websiteUrl-hint" data-error="websiteUrl-error" class="field-input" />
-                <div id="websiteUrl-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter a valid URL starting with https://</div>
+                <div id="websiteUrl-error" class="error-msg"><span role="img" aria-label="Error">!</span> Please include https:// at the start.</div>
               </div>
               <div>
-                <label class="field-label" for="instagram">Instagram Handle</label>
-                <span class="hint">Primary visual channel.</span>
+                <label class="field-label" for="instagram">Instagram</label>
+                <span class="hint">Your @username.</span>
                 <input id="instagram" type="text" maxlength="120" placeholder="@korabrew.blr" class="field-input" />
               </div>
               <div>
-                <label class="field-label" for="linkedin">LinkedIn Page</label>
+                <label class="field-label" for="linkedin">LinkedIn (optional)</label>
                 <input id="linkedin" type="text" maxlength="200" placeholder="linkedin.com/company/korabrew" class="field-input" />
               </div>
               <div>
-                <label class="field-label" for="whatsapp">WhatsApp Business</label>
+                <label class="field-label" for="whatsapp">WhatsApp Number (optional)</label>
                 <input id="whatsapp" type="text" maxlength="60" placeholder="+91-98450-12345" class="field-input" />
               </div>
             </div>
 
             <div style="padding:0.75rem;border:1px solid var(--border);border-radius:0.6rem;background:var(--bg);display:flex;flex-direction:column;gap:0.65rem">
               <label style="display:flex;align-items:center;justify-content:space-between;font-size:0.8125rem;font-weight:600;cursor:pointer">
-                <span>Enable Google Business Profile (GBP) &amp; Local Maps</span>
+                <span>Show up on Google Maps &amp; Search</span>
                 <input id="gbpEnabled" type="checkbox" checked />
               </label>
               <div id="gbp-fields" class="grid-2">
                 <div>
-                  <label class="hint" for="gbpCategory">GBP Primary Category</label>
-                  <input id="gbpCategory" type="text" maxlength="120" placeholder="Specialty Coffee Shop" class="field-input" />
+                  <label class="hint" for="gbpCategory">Business type on Google</label>
+                  <input id="gbpCategory" type="text" maxlength="120" placeholder="Coffee Shop" class="field-input" />
                 </div>
                 <div>
-                  <label class="hint" for="gbpPostDay">Weekly GBP Post Day</label>
+                  <label class="hint" for="gbpPostDay">Best day to post</label>
                   <select id="gbpPostDay" class="field-input">
                     <option value="Monday">Monday</option>
                     <option value="Tuesday" selected>Tuesday</option>
@@ -442,17 +466,17 @@
           </fieldset>
 
           <fieldset>
-            <legend>D. Target Execution Workflow &amp; Reel Style</legend>
+            <legend>D. What Do You Want to Create?</legend>
             <div>
-              <label class="field-label" for="workflow">Chained Pipeline Workflow</label>
+              <label class="field-label" for="workflow">Choose your plan</label>
               <select id="workflow" class="field-input">
-                <option value="launch">0-to-1 Full Brand Launch (All 11 Pipelines)</option>
-                <option value="weekly-content">Weekly Organic Content Sprint (7 Pipelines)</option>
-                <option value="paid-ads">Paid Social &amp; UGC 15s Ad Sprint (6 Pipelines)</option>
-                <option value="local-gbp">Local Business &amp; Google Business Profile Growth (5 Pipelines)</option>
+                <option value="launch">Full Brand Launch (11 steps)</option>
+                <option value="weekly-content">Weekly Social Posts (7 steps)</option>
+                <option value="paid-ads">Short Video Ads (6 steps)</option>
+                <option value="local-gbp">Google Maps &amp; Local Growth (5 steps)</option>
               </select>
             </div>
-            <div class="grid-2">
+            <div class="grid-2 adv-only">
               <div>
                 <label class="hint" for="rfAnimationStyle">Animation Style (18 presets)</label>
                 <select id="rfAnimationStyle" class="field-input"></select>
@@ -495,9 +519,9 @@
 
         <div class="tablist-wrap">
           <div role="tablist" aria-label="Brand OS outputs" class="tablist">
-            <button id="tab-chain" role="tab" type="button" aria-selected="true" tabindex="0">My Content Plan</button>
-            <button id="tab-calendar" role="tab" type="button" aria-selected="false" tabindex="-1">Content Calendar</button>
-            <button id="tab-secrets" role="tab" type="button" aria-selected="false" tabindex="-1">Settings &amp; Keys</button>
+            <button id="tab-chain" role="tab" type="button" aria-selected="true" tabindex="0">Plan</button>
+            <button id="tab-calendar" role="tab" type="button" aria-selected="false" tabindex="-1">Calendar</button>
+            <button id="tab-secrets" role="tab" type="button" aria-selected="false" tabindex="-1">Settings</button>
             <button id="tab-json" role="tab" type="button" aria-selected="false" tabindex="-1" class="adv-only">brand-context.json</button>
             <button id="tab-cli" role="tab" type="button" aria-selected="false" tabindex="-1" class="adv-only">CLI &amp; n8n Export</button>
           </div>
@@ -507,10 +531,19 @@
           <div id="panel-chain" role="tabpanel" aria-labelledby="tab-chain">
             <div class="card-pad" style="display:flex;flex-direction:column;gap:0.9rem">
               <div class="runner-bar" aria-label="Create your content">
-                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem">
+                <div>
+                  <h3 style="margin-bottom:0.35rem">2. Choose Your Goal</h3>
+                  <div class="goal-pills" role="group" aria-label="Content goal">
+                    <button type="button" class="goal-pill" data-goal="launch" aria-pressed="true">Full Launch</button>
+                    <button type="button" class="goal-pill" data-goal="weekly-content" aria-pressed="false">Weekly Posts</button>
+                    <button type="button" class="goal-pill" data-goal="paid-ads" aria-pressed="false">Video Ads</button>
+                    <button type="button" class="goal-pill" data-goal="local-gbp" aria-pressed="false">Google Maps</button>
+                  </div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;padding-top:0.45rem;border-top:1px solid var(--border)">
                   <div>
-                    <h3>2. Create Your Content in One Click</h3>
-                    <span class="muted">Everything saves automatically in your browser so you never lose progress.</span>
+                    <h3>3. Create Your Content</h3>
+                    <span class="muted">Works right away with an instant sample preview — add a free AI key anytime for custom writing.</span>
                   </div>
                   <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
                     <button id="btn-run-all" type="button" class="btn btn-accent btn-sm">Create All Content</button>
@@ -519,17 +552,17 @@
                   </div>
                 </div>
                 <div class="runner-row">
-                  <input id="api-key-input" type="password" autocomplete="off" placeholder="Paste your free AI key" class="field-input" style="font-size:0.8rem;padding:0.4rem 0.65rem" />
+                  <input id="api-key-input" type="password" autocomplete="off" placeholder="Optional: paste free AI key" class="field-input" style="font-size:0.8rem;padding:0.4rem 0.65rem" />
                   <button id="btn-save-key" type="button" class="btn btn-sm">Save Key</button>
                   <button id="btn-clear-key" type="button" class="btn btn-sm" style="display:none">Clear Key</button>
                   <a class="key-help-link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Get a free key →</a>
                 </div>
-                <div class="runner-row">
+                <div class="runner-row adv-only">
                   <input id="raw-media-source" type="text" placeholder="Optional: Google Drive link or folder for your photos/videos" class="field-input" style="font-size:0.8rem;padding:0.4rem 0.65rem;flex:1 1 240px" />
                 </div>
                 <div class="progress-track" aria-hidden="true"><div id="run-progress-fill" class="progress-fill"></div></div>
                 <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.4rem">
-                  <span id="run-status" class="muted" aria-live="polite">Ready — click Create All Content or pick any single step below.</span>
+                  <span id="run-status" class="muted" aria-live="polite">Ready — click Create All Content, or click Create This on any single step below.</span>
                   <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
                     <button id="btn-clear-outputs" type="button" class="btn btn-sm" style="display:none">Clear Outputs</button>
                     <button id="btn-copy-prompt" type="button" class="btn btn-sm adv-only">Copy Prompt (optional)</button>
@@ -556,13 +589,13 @@
           <div id="panel-calendar" role="tabpanel" aria-labelledby="tab-calendar" hidden="until-found">
             <div class="card-pad" style="display:flex;flex-direction:column;gap:0.75rem">
               <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem">
-                <span class="muted">Starter 6-post multi-channel sprint ready for Airtable, Google Sheets, or Notion.</span>
-                <button id="btn-dl-csv" type="button" class="btn btn-primary btn-sm">Download content-calendar.csv</button>
+                <span class="muted">Starter 6-post schedule you can open in Google Sheets or Excel.</span>
+                <button id="btn-dl-csv" type="button" class="btn btn-primary btn-sm">Download Spreadsheet</button>
               </div>
               <div style="overflow-x:auto;border:1px solid var(--border);border-radius:0.6rem">
                 <table>
                   <thead>
-                    <tr><th>ID</th><th>Platform</th><th>Format</th><th>Hook Angle</th><th>Pipeline</th><th>Status</th></tr>
+                    <tr><th>ID</th><th>Platform</th><th>Format</th><th>Post Idea</th><th>Owner</th><th>Status</th></tr>
                   </thead>
                   <tbody id="calendar-body"></tbody>
                 </table>
@@ -601,40 +634,56 @@
 
           <div id="panel-secrets" role="tabpanel" aria-labelledby="tab-secrets" hidden="until-found">
             <div class="card-pad" style="display:flex;flex-direction:column;gap:0.95rem">
-              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem">
-                <div>
-                  <h3>Admin Secrets Console (Local-Only Vault)</h3>
-                  <span class="muted">One place for every Brand OS &amp; Reel Factory secret. Stored <strong>only in this browser</strong> — never uploaded to the server or database.</span>
+              <div class="simple-only">
+                <h3>Your Settings</h3>
+                <p class="muted" style="margin:0.35rem 0 0.85rem">Everything you type stays private in this browser — nothing is shared with anyone else.</p>
+                <div class="secret-group">
+                  <strong style="font-size:0.85rem">1. Free AI Key (Optional)</strong>
+                  <p class="muted" style="margin:0">You can try the app right away with instant sample previews. To generate custom writing for your brand, grab a free key from Google AI Studio and paste it on the <strong>Plan</strong> tab.</p>
+                  <a class="key-help-link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Open Google AI Studio →</a>
                 </div>
-                <span id="secrets-summary-badge" class="badge">0 configured</span>
+                <div class="secret-group" style="margin-top:0.75rem">
+                  <strong style="font-size:0.85rem">2. Social Accounts</strong>
+                  <p class="muted" style="margin:0">Download your finished posts and upload them to Instagram, LinkedIn, WhatsApp, or Google Maps. Switch to <strong>Advanced</strong> at the top if you need developer keys or automated backups.</p>
+                </div>
               </div>
 
-              <div class="warn-box">
-                <strong>Token Reminder:</strong> Re-save NIA Hyderabad's Meta app secret (<code>RS_IG_APP_SECRET</code>) before <strong>5 Feb 2027</strong> so Instagram posting keeps working. Keep <code>RS_NO_POST=1</code> on test machines.
-              </div>
-
-              <div class="secret-group" aria-label="Vault backup and export actions">
+              <div class="adv-only" style="display:flex;flex-direction:column;gap:0.95rem">
                 <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem">
-                  <span style="font-size:0.8125rem;font-weight:700">Encrypted Backup &amp; Portable Exports</span>
-                  <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
-                    <button id="btn-save-secrets" type="button" class="btn btn-accent btn-sm">Save All Locally</button>
-                    <button id="btn-dl-env" type="button" class="btn btn-primary btn-sm">Download .env</button>
-                    <button id="btn-dl-keychain" type="button" class="btn btn-sm">Mac Keychain Script</button>
-                    <button id="btn-wipe-secrets" type="button" class="btn btn-danger btn-sm">Wipe Vault</button>
+                  <div>
+                    <h3>Admin Secrets Console (Local-Only Vault)</h3>
+                    <span class="muted">One place for every Brand OS &amp; Reel Factory secret. Stored <strong>only in this browser</strong> — never uploaded to the server or database.</span>
                   </div>
+                  <span id="secrets-summary-badge" class="badge">0 configured</span>
                 </div>
-                <div class="runner-row">
-                  <input id="vault-passphrase" type="password" autocomplete="off" placeholder="Vault passphrase (min 8 chars)" class="field-input" style="font-size:0.8rem;padding:0.4rem 0.65rem" />
-                  <button id="btn-export-vault" type="button" class="btn btn-sm">Export Encrypted Vault</button>
-                  <label class="btn btn-sm" style="cursor:pointer">
-                    Import Vault / .env
-                    <input id="vault-import-file" type="file" accept=".json,.env,text/plain" style="display:none" />
-                  </label>
-                </div>
-                <span id="secrets-status" class="muted" aria-live="polite">Fill in the keys you need, click Save All Locally, or export an encrypted vault to move safely between devices.</span>
-              </div>
 
-              <div id="secrets-groups" style="display:flex;flex-direction:column;gap:0.75rem"></div>
+                <div class="warn-box">
+                  <strong>Token Reminder:</strong> Re-save NIA Hyderabad's Meta app secret (<code>RS_IG_APP_SECRET</code>) before <strong>5 Feb 2027</strong> so Instagram posting keeps working. Keep <code>RS_NO_POST=1</code> on test machines.
+                </div>
+
+                <div class="secret-group" aria-label="Vault backup and export actions">
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem">
+                    <span style="font-size:0.8125rem;font-weight:700">Encrypted Backup &amp; Portable Exports</span>
+                    <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+                      <button id="btn-save-secrets" type="button" class="btn btn-accent btn-sm">Save All Locally</button>
+                      <button id="btn-dl-env" type="button" class="btn btn-primary btn-sm">Download .env</button>
+                      <button id="btn-dl-keychain" type="button" class="btn btn-sm">Mac Keychain Script</button>
+                      <button id="btn-wipe-secrets" type="button" class="btn btn-danger btn-sm">Wipe Vault</button>
+                    </div>
+                  </div>
+                  <div class="runner-row">
+                    <input id="vault-passphrase" type="password" autocomplete="off" placeholder="Vault passphrase (min 8 chars)" class="field-input" style="font-size:0.8rem;padding:0.4rem 0.65rem" />
+                    <button id="btn-export-vault" type="button" class="btn btn-sm">Export Encrypted Vault</button>
+                    <label class="btn btn-sm" style="cursor:pointer">
+                      Import Vault / .env
+                      <input id="vault-import-file" type="file" accept=".json,.env,text/plain" style="display:none" />
+                    </label>
+                  </div>
+                  <span id="secrets-status" class="muted" aria-live="polite">Fill in the keys you need, click Save All Locally, or export an encrypted vault to move safely between devices.</span>
+                </div>
+
+                <div id="secrets-groups" style="display:flex;flex-direction:column;gap:0.75rem"></div>
+              </div>
             </div>
           </div>
         </div>
