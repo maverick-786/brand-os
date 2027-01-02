@@ -183,12 +183,33 @@
     .progress-track { height: 0.4rem; border-radius: 999px; background: var(--secondary); overflow: hidden; }
     .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
     .rf-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.4rem; }
-    .secret-group { border: 1px solid var(--border); border-radius: 0.65rem; padding: 0.85rem; background: var(--bg); display: flex; flex-direction: column; gap: 0.6rem; }
-    .secret-row { display: grid; grid-template-columns: 1fr; gap: 0.35rem; padding-bottom: 0.55rem; border-bottom: 1px solid var(--border); }
+    .secret-group { border: 1px solid var(--border); border-radius: 0.65rem; padding: 0.85rem; background: var(--bg); display: flex; flex-direction: column; gap: 0.65rem; }
+    .secret-row { display: grid; grid-template-columns: 1fr; gap: 0.4rem; padding-bottom: 0.65rem; border-bottom: 1px solid var(--border); }
     .secret-row:last-child { border-bottom: 0; padding-bottom: 0; }
-    @media (min-width: 640px) { .secret-row { grid-template-columns: 220px 1fr auto; align-items: center; gap: 0.6rem; } }
-    .secret-meta { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+    .secret-actions { display: flex; align-items: center; gap: 0.4rem; justify-content: flex-start; }
+    @media (min-width: 640px) {
+      .secret-row { grid-template-columns: minmax(210px, 240px) minmax(0, 1fr) 128px; align-items: center; gap: 1rem; }
+      .secret-actions { justify-content: flex-end; }
+    }
+    .secret-meta { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; overflow-wrap: anywhere; }
     .warn-box { padding: 0.7rem 0.9rem; border-radius: 0.6rem; border: 1px solid var(--accent); background: var(--card); font-size: 0.8rem; }
+    .grid-2 { align-items: end; }
+    .tablist-wrap { position: relative; }
+    .tablist-wrap::after {
+      content: ""; position: absolute; top: 0; right: 0; bottom: 1px; width: 2rem;
+      pointer-events: none; background: linear-gradient(to left, var(--card), transparent);
+    }
+    .preview-head { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    @media (min-width: 640px) { .preview-head { flex-wrap: nowrap; } }
+    #swatch-badge { width: 2.5rem; height: 2.5rem; flex-shrink: 0; border-radius: 0.55rem; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.82rem; background: #1C1917; color: #FFFFFF; border: 2px solid #C2410C; }
+    .step-next-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.45rem; border-top: 1px dashed var(--border); margin-top: 0.35rem; }
+    textarea.field-input { resize: vertical; min-height: 3.1rem; line-height: 1.4; font-family: inherit; }
+    @media (max-width: 639px) {
+      .btn, .btn-sm, .saved-chip, .tone-chip, [role="tab"] { min-height: 44px; padding-inline: 0.8rem; }
+      .chain-head { flex-direction: column; align-items: stretch; }
+      .chain-actions { width: 100%; }
+      .chain-actions .btn { flex: 1 1 auto; justify-content: center; }
+    }
   </style>
 </head>
 <body>
@@ -278,13 +299,13 @@
             <div>
               <label class="field-label" for="oneLiner">One-Line Positioning *</label>
               <span id="oneLiner-hint" class="hint">Who you help + the measurable outcome.</span>
-              <input id="oneLiner" type="text" required minlength="8" maxlength="300" placeholder="Single-origin Chikmagalur pour-overs roasted fresh daily in Indiranagar." aria-describedby="oneLiner-hint" data-error="oneLiner-error" class="field-input" />
+              <textarea id="oneLiner" rows="2" required minlength="8" maxlength="300" placeholder="e.g. Single-origin pour-overs roasted fresh daily." aria-describedby="oneLiner-hint" data-error="oneLiner-error" class="field-input"></textarea>
               <div id="oneLiner-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter a positioning statement (8–300 chars).</div>
             </div>
 
             <div>
               <label class="field-label" for="coreOffer">Core Flagship Offer</label>
-              <input id="coreOffer" type="text" maxlength="300" placeholder="First tasting flight 50% off + weekly bean subscription" class="field-input" />
+              <textarea id="coreOffer" rows="2" maxlength="300" placeholder="e.g. Free 30-min call · 1:1 session · 6-pack" class="field-input"></textarea>
             </div>
 
             <div>
@@ -322,11 +343,11 @@
             <div class="grid-2">
               <div>
                 <label class="field-label" for="persona">Primary Buyer Persona</label>
-                <input id="persona" type="text" maxlength="200" placeholder="Founders & remote creators, 24–40" class="field-input" />
+                <input id="persona" type="text" maxlength="200" placeholder="e.g. Founders, 24–40" class="field-input" />
               </div>
               <div>
                 <label class="field-label" for="northStar">North Star KPI</label>
-                <input id="northStar" type="text" maxlength="200" placeholder="60 walk-ins & 25 subscriptions/wk" class="field-input" />
+                <input id="northStar" type="text" maxlength="200" placeholder="e.g. 25 bookings/wk" class="field-input" />
               </div>
             </div>
             <div>
@@ -397,7 +418,7 @@
             </div>
             <div class="grid-2">
               <div>
-                <label class="hint" for="rfAnimationStyle">Animation Style (18 Reel Factory presets)</label>
+                <label class="hint" for="rfAnimationStyle">Animation Style (18 presets)</label>
                 <select id="rfAnimationStyle" class="field-input"></select>
               </div>
               <div>
@@ -425,23 +446,25 @@
 
       <!-- RIGHT: Live Execution Workbench -->
       <section class="card" aria-label="Live Brand OS Workbench">
-        <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem">
-          <div style="display:flex;align-items:center;gap:0.75rem;min-width:0">
-            <div id="swatch-badge" style="width:2.4rem;height:2.4rem;border-radius:0.55rem;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.8rem;background:#1C1917;color:#FFFFFF;border:2px solid #C2410C">BO</div>
-            <div style="min-width:0">
+        <div class="preview-head">
+          <div style="display:flex;align-items:center;gap:0.75rem;min-width:0;flex:1">
+            <div id="swatch-badge">BO</div>
+            <div style="min-width:0;flex:1">
               <div id="preview-title" style="font-weight:700;font-size:0.95rem">Untitled Brand</div>
               <div id="preview-sub" class="muted">Fill in Brand Intake to generate live artifacts</div>
             </div>
           </div>
-          <span id="preview-pill-wf" class="badge">launch · 11 pipelines</span>
+          <span id="preview-pill-wf" class="badge" style="white-space:nowrap;flex-shrink:0">launch · 11 pipelines</span>
         </div>
 
-        <div role="tablist" aria-label="Brand OS generated outputs" class="tablist">
-          <button id="tab-chain" role="tab" type="button" aria-selected="true" tabindex="0">Pipeline Chain</button>
-          <button id="tab-json" role="tab" type="button" aria-selected="false" tabindex="-1">brand-context.json</button>
-          <button id="tab-calendar" role="tab" type="button" aria-selected="false" tabindex="-1">Content Calendar</button>
-          <button id="tab-cli" role="tab" type="button" aria-selected="false" tabindex="-1">CLI &amp; n8n Export</button>
-          <button id="tab-secrets" role="tab" type="button" aria-selected="false" tabindex="-1">Admin &amp; Secrets</button>
+        <div class="tablist-wrap">
+          <div role="tablist" aria-label="Brand OS generated outputs" class="tablist">
+            <button id="tab-chain" role="tab" type="button" aria-selected="true" tabindex="0">Pipeline Chain</button>
+            <button id="tab-json" role="tab" type="button" aria-selected="false" tabindex="-1">brand-context.json</button>
+            <button id="tab-calendar" role="tab" type="button" aria-selected="false" tabindex="-1">Content Calendar</button>
+            <button id="tab-cli" role="tab" type="button" aria-selected="false" tabindex="-1">CLI &amp; n8n Export</button>
+            <button id="tab-secrets" role="tab" type="button" aria-selected="false" tabindex="-1">Admin &amp; Secrets</button>
+          </div>
         </div>
 
         <div>
@@ -451,7 +474,7 @@
                 <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem">
                   <div>
                     <h3>Run Workflow in One Click</h3>
-                    <span class="muted">Enter your own free AI Studio key — it stays in this browser only and runs every step directly.</span>
+                    <span class="muted">Your key stays in this browser only. Outputs auto-save so reloads never lose work.</span>
                   </div>
                   <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
                     <button id="btn-run-all" type="button" class="btn btn-accent btn-sm">Run All Steps</button>
@@ -460,14 +483,20 @@
                   </div>
                 </div>
                 <div class="runner-row">
-                  <input id="api-key-input" type="password" autocomplete="off" placeholder="Paste Gemini API key (stored locally in your browser)" class="field-input" style="font-size:0.8rem;padding:0.4rem 0.65rem" />
+                  <input id="api-key-input" type="password" autocomplete="off" placeholder="Gemini API key (local only)" class="field-input" style="font-size:0.8rem;padding:0.4rem 0.65rem" />
                   <button id="btn-save-key" type="button" class="btn btn-sm">Save Key</button>
                   <button id="btn-clear-key" type="button" class="btn btn-sm" style="display:none">Clear Key</button>
                 </div>
+                <div class="runner-row">
+                  <input id="raw-media-source" type="text" placeholder="Raw media folder (Google Drive URL or local ./media path)" class="field-input" style="font-size:0.8rem;padding:0.4rem 0.65rem;flex:1 1 240px" />
+                </div>
                 <div class="progress-track" aria-hidden="true"><div id="run-progress-fill" class="progress-fill"></div></div>
                 <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.4rem">
-                  <span id="run-status" class="muted" aria-live="polite">Ready — paste your key once, then click Run All Steps or Run Step on any card below.</span>
-                  <button id="btn-copy-prompt" type="button" class="btn btn-sm">Copy Prompt (optional)</button>
+                  <span id="run-status" class="muted" aria-live="polite">Ready — click Run All Steps or Run Step on any card below.</span>
+                  <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+                    <button id="btn-clear-outputs" type="button" class="btn btn-sm" style="display:none">Clear Outputs</button>
+                    <button id="btn-copy-prompt" type="button" class="btn btn-sm">Copy Prompt (optional)</button>
+                  </div>
                 </div>
               </div>
               <ol id="chain-list" class="chain-list"></ol>
@@ -558,7 +587,7 @@
                   </div>
                 </div>
                 <div class="runner-row">
-                  <input id="vault-passphrase" type="password" autocomplete="off" placeholder="Master passphrase (for encrypted .vault.json backup/restore)" class="field-input" style="font-size:0.8rem;padding:0.4rem 0.65rem" />
+                  <input id="vault-passphrase" type="password" autocomplete="off" placeholder="Vault passphrase (min 8 chars)" class="field-input" style="font-size:0.8rem;padding:0.4rem 0.65rem" />
                   <button id="btn-export-vault" type="button" class="btn btn-sm">Export Encrypted Vault</button>
                   <label class="btn btn-sm" style="cursor:pointer">
                     Import Vault / .env

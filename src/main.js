@@ -80,11 +80,46 @@ let savedBrands = [];
 let unsubBrands = null;
 
 const API_KEY_STORAGE = 'brand_os_gemini_api_key';
-const stepOutputs = {}; // key: `${workflow}:${idx}` -> markdown string
-const stepStates = {};  // key: `${workflow}:${idx}` -> 'idle'|'running'|'done'|'error'
-const stepErrors = {};  // key: `${workflow}:${idx}` -> error message
+const RUNS_STORAGE = 'brand_os_step_outputs_v1';
+const MEDIA_STORAGE = 'brand_os_raw_media_v1';
+const stepOutputs = {}; // key: `${slug}:${workflow}:${idx}` -> markdown string
+const stepStates = {};  // key: `${slug}:${workflow}:${idx}` -> 'idle'|'running'|'done'|'error'
+const stepErrors = {};  // key: `${slug}:${workflow}:${idx}` -> error message
+let activePresetSlug = null;
 let activeAbort = null;
 let isRunningAll = false;
+
+try {
+  const cached = JSON.parse(localStorage.getItem(RUNS_STORAGE) || '{}');
+  if (cached && typeof cached === 'object') {
+    Object.entries(cached).forEach(([k, v]) => {
+      if (typeof v === 'string' && v.trim()) {
+        stepOutputs[k] = v;
+        stepStates[k] = 'done';
+      }
+    });
+  }
+} catch {}
+function persistStepOutputs() {
+  try { localStorage.setItem(RUNS_STORAGE, JSON.stringify(stepOutputs)); } catch {}
+}
+function getStepKey(slug, workflow, idx) {
+  return `${slug}:${workflow}:${idx}`;
+}
+function getRawMediaSource(slug) {
+  try {
+    const map = JSON.parse(localStorage.getItem(MEDIA_STORAGE) || '{}');
+    return map[slug] || '';
+  } catch { return ''; }
+}
+function setRawMediaSource(slug, val) {
+  try {
+    const map = JSON.parse(localStorage.getItem(MEDIA_STORAGE) || '{}');
+    if (val) map[slug] = val;
+    else delete map[slug];
+    localStorage.setItem(MEDIA_STORAGE, JSON.stringify(map));
+  } catch {}
+}
 
 const RF_PRESETS = {
   'nia-hyderabad': {
@@ -473,26 +508,30 @@ function render() {
   $('preview-pill-wf').textContent = `${rec.workflow} · ${wf.chain.length} pipelines`;
 
   let doneCount = 0;
+  let anyOutputs = false;
   $('chain-list').innerHTML = wf.chain.map(([repo, track, handoff, desc], idx) => {
-    const key = `${rec.workflow}:${idx}`;
+    const key = getStepKey(ctx.slug, rec.workflow, idx);
     const state = stepStates[key] || 'idle';
     const out = stepOutputs[key] || '';
     const err = stepErrors[key] || '';
     if (state === 'done') doneCount++;
+    if (out) anyOutputs = true;
     const label = state === 'running' ? 'Running…' : state === 'done' ? 'Done' : state === 'error' ? 'Error' : 'Ready';
+    const isLast = idx === wf.chain.length - 1;
+    const nextItem = !isLast ? wf.chain[idx + 1] : null;
     return `
       <li class="chain-item">
         <div class="chain-head">
           <div style="display:flex;align-items:flex-start;gap:0.65rem;min-width:0;flex:1">
             <span class="step-num">${idx + 1}</span>
-            <div style="min-width:0">
+            <div style="min-width:0;flex:1">
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem">
                 <code>${repo}</code>
                 <span class="badge">--type ${track}</span>
                 <span class="status-pill" data-state="${state}">${label}</span>
               </div>
               <div class="muted" style="margin-top:0.2rem">${desc}</div>
-              <code style="color:var(--muted);font-size:0.7rem">brands/${ctx.slug}/${handoff}</code>
+              <code style="color:var(--muted);font-size:0.7rem;overflow-wrap:anywhere">brands/${ctx.slug}/${handoff}</code>
             </div>
           </div>
           <div class="chain-actions">
@@ -500,8 +539,16 @@ function render() {
             ${out ? `<button type="button" class="btn btn-sm btn-dl-step" data-idx="${idx}">Download .md</button>` : ''}
           </div>
         </div>
-        ${err ? `<div class="muted" style="color:var(--error)">${err}</div>` : ''}
-        ${out ? `<div class="step-output">${escapeHtml(out)}</div>` : ''}
+        ${err ? `<div class="muted" style="color:var(--error)">${escapeHtml(err)}</div>` : ''}
+        ${out ? `
+          <div class="step-output">${escapeHtml(out)}</div>
+          <div class="step-next-bar">
+            <span class="muted">${isLast ? 'All steps complete — ready for Reel Factory production.' : `Next: Step ${idx + 2} (${nextItem[0]})`}</span>
+            ${isLast
+              ? `<button type="button" class="btn btn-accent btn-sm btn-export-handoff">Export to Reel Factory →</button>`
+              : `<button type="button" class="btn btn-accent btn-sm btn-next-step" data-next-idx="${idx + 1}">Run Next Step →</button>`}
+          </div>
+        ` : ''}
       </li>
     `;
   }).join('');
@@ -509,14 +556,29 @@ function render() {
   $('chain-list').querySelectorAll('.btn-run-step').forEach((btn) => {
     btn.addEventListener('click', () => runStep(Number(btn.dataset.idx)));
   });
+  $('chain-list').querySelectorAll('.btn-next-step').forEach((btn) => {
+    btn.addEventListener('click', () => runStep(Number(btn.dataset.nextIdx)));
+  });
+  $('chain-list').querySelectorAll('.btn-export-handoff').forEach((btn) => {
+    btn.addEventListener('click', downloadReelFactoryBundle);
+  });
   $('chain-list').querySelectorAll('.btn-dl-step').forEach((btn) => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.idx);
       const item = wf.chain[idx];
-      const out = stepOutputs[`${rec.workflow}:${idx}`] || '';
+      const out = stepOutputs[getStepKey(ctx.slug, rec.workflow, idx)] || '';
       const fname = item[2].split('/').pop() || `step-${idx + 1}.md`;
       downloadFile(`${ctx.slug}-${fname}`, out, 'text/markdown');
     });
+  });
+  const clearBtn = $('btn-clear-outputs');
+  if (clearBtn) clearBtn.style.display = anyOutputs ? 'inline-flex' : 'none';
+  const mediaInput = $('raw-media-source');
+  if (mediaInput && document.activeElement !== mediaInput) {
+    mediaInput.value = getRawMediaSource(ctx.slug);
+  }
+  document.querySelectorAll('.rf-preset').forEach((chip) => {
+    chip.dataset.active = String(chip.dataset.rf === activePresetSlug);
   });
   const pct = wf.chain.length ? Math.round((doneCount / wf.chain.length) * 100) : 0;
   const fill = $('run-progress-fill');
@@ -661,6 +723,8 @@ $('intake-form').addEventListener('submit', async (e) => {
 
 $('btn-delete').addEventListener('click', async () => {
   if (!currentDocId || !auth.currentUser) return;
+  const name = $('brandName').value.trim() || 'this brand';
+  if (!confirm(`Delete saved brand profile "${name}"? This cannot be undone.`)) return;
   try {
     await deleteDoc(doc(db, 'brands', currentDocId));
     currentDocId = null;
@@ -830,10 +894,12 @@ function downloadReelFactoryBundle() {
   const ctx = getBrandContextJson(rec);
   const wf = WORKFLOWS[rec.workflow] || WORKFLOWS.launch;
   const yaml = buildBrandYaml(rec, ctx);
+  const mediaSrc = getRawMediaSource(ctx.slug);
   const parts = [
     `# Reel Factory Handoff Pack — ${ctx.brand_name}`,
     `Generated from Brand OS (${rec.workflow} · ${wf.chain.length} pipelines).`,
     `Place \`brand.yaml\` in \`~/ReelStudio/brands/${ctx.slug}/brand.yaml\` and copy each deliverable into \`~/ReelStudio/jobs/<id>/\`.`,
+    mediaSrc ? `\n**Raw Media Source (Drive / Local):** \`${mediaSrc}\`` : '',
     ``,
     `## brand.yaml`,
     `\`\`\`yaml`,
@@ -854,7 +920,7 @@ function downloadReelFactoryBundle() {
   ];
   let hasOutput = false;
   wf.chain.forEach(([repo, track, handoff], idx) => {
-    const out = stepOutputs[`${rec.workflow}:${idx}`];
+    const out = stepOutputs[getStepKey(ctx.slug, rec.workflow, idx)];
     if (out) {
       hasOutput = true;
       parts.push(`\n### Step ${idx + 1}: ${repo} (${track}) → \`${handoff}\`\n\n${out}\n`);
@@ -863,7 +929,7 @@ function downloadReelFactoryBundle() {
   if (!hasOutput) {
     parts.push(`\n_(No steps run yet — click Run All Steps first to populate deliverables here.)_\n`);
   }
-  downloadFile(`${ctx.slug}-reel-factory-handoff.md`, parts.join('\n'), 'text/markdown');
+  downloadFile(`${ctx.slug}-reel-factory-handoff.md`, parts.filter((x) => x !== '').join('\n'), 'text/markdown');
   $('run-status').textContent = `Exported Reel Factory handoff pack for "${ctx.brand_name}".`;
 }
 
@@ -880,13 +946,14 @@ async function runStep(idx) {
   const item = wf.chain[idx];
   if (!item) return false;
   const [repo, track, handoff, desc] = item;
-  const key = `${rec.workflow}:${idx}`;
+  const key = getStepKey(ctx.slug, rec.workflow, idx);
   const preset = RF_PRESETS[rec.slug] || {};
+  const mediaSrc = getRawMediaSource(ctx.slug);
 
   // Chain previous completed step outputs (trimmed for context window)
   const prior = [];
   for (let i = 0; i < idx; i++) {
-    const prev = stepOutputs[`${rec.workflow}:${i}`];
+    const prev = stepOutputs[getStepKey(ctx.slug, rec.workflow, i)];
     if (prev) prior.push(`### Prior Step ${i + 1} (${wf.chain[i][0]})\n${prev.slice(0, 1200)}`);
   }
 
@@ -898,6 +965,7 @@ async function runStep(idx) {
     `- Never use banned AI clichés: ${ctx.identity.brand_voice.banned_ai_cliches.join(', ')}.`,
     preset.neverSay?.length ? `- Never say: ${preset.neverSay.join(', ')}.` : '',
     preset.cta ? `- Use exact CTA once, last line before hashtags: ${preset.cta}` : '',
+    mediaSrc ? `- Raw footage/photos folder: ${mediaSrc}` : '',
     `- Meta limits: max 2,200 chars, max 5 hashtags, 1080×1920 reel / 1080×1350 post.`,
     `- LinkedIn limits: max 3,000 chars, NEVER write "link in bio", 1080×1350 reel / PDF carousel.`,
   ].filter(Boolean).join('\n');
@@ -938,7 +1006,8 @@ async function runStep(idx) {
     const warns = /copy|social|ads|gbp|script/i.test(`${repo} ${handoff}`) ? validateCopyRules(text, preset) : [];
     stepOutputs[key] = warns.length ? `${text}\n\n---\n**QA Notes:**\n${warns.map((w) => `- ${w}`).join('\n')}` : text;
     stepStates[key] = 'done';
-    $('run-status').textContent = `Step ${idx + 1} (${repo}) complete.`;
+    persistStepOutputs();
+    $('run-status').textContent = `Step ${idx + 1} (${repo}) complete — review below or click Run Next Step.`;
     return true;
   } catch (err) {
     if (err.name === 'AbortError') {
@@ -1110,8 +1179,8 @@ function renderSecretsConsole() {
             <code style="font-size:0.68rem;color:var(--muted)">${escapeHtml(item.key)}</code>
             <span class="muted" style="font-size:0.7rem">${escapeHtml(item.hint)}</span>
           </div>
-          <input id="sec-${item.key}" data-secret-key="${escapeHtml(item.key)}" type="${item.secret ? 'password' : 'text'}" autocomplete="off" value="${escapeHtml(val)}" placeholder="${item.secret ? 'Not set' : 'Optional'}" class="field-input" style="font-size:0.8rem;padding:0.38rem 0.6rem" />
-          <div style="display:flex;align-items:center;gap:0.35rem">
+          <input id="sec-${item.key}" data-secret-key="${escapeHtml(item.key)}" type="${item.secret ? 'password' : 'text'}" autocomplete="off" value="${escapeHtml(val)}" placeholder="${item.secret ? 'Not set' : 'Optional'}" class="field-input" style="font-size:0.8rem;padding:0.38rem 0.6rem;width:100%" />
+          <div class="secret-actions">
             ${item.secret ? `<button type="button" class="btn btn-sm btn-toggle-vis" data-target="sec-${item.key}">Show</button>` : ''}
             <span class="status-pill" data-state="${hasVal ? 'done' : 'idle'}">${hasVal ? 'Set' : 'Missing'}</span>
           </div>
@@ -1169,6 +1238,7 @@ $('btn-save-secrets')?.addEventListener('click', () => {
 });
 
 $('btn-wipe-secrets')?.addEventListener('click', () => {
+  if (!confirm('Wipe ALL stored secrets from this browser? Export an encrypted vault first if you need a backup.')) return;
   try {
     localStorage.removeItem(SECRETS_STORAGE);
     localStorage.removeItem(API_KEY_STORAGE);
