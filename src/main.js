@@ -519,6 +519,8 @@ function render() {
     const label = state === 'running' ? 'Running…' : state === 'done' ? 'Done' : state === 'error' ? 'Error' : 'Ready';
     const isLast = idx === wf.chain.length - 1;
     const nextItem = !isLast ? wf.chain[idx + 1] : null;
+    const humanTitle = FRIENDLY_TITLES[`${repo}:${track}`] || repo;
+    const nextTitle = nextItem ? (FRIENDLY_TITLES[`${nextItem[0]}:${nextItem[1]}`] || nextItem[0]) : '';
     return `
       <li class="chain-item">
         <div class="chain-head">
@@ -526,27 +528,30 @@ function render() {
             <span class="step-num">${idx + 1}</span>
             <div style="min-width:0;flex:1">
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem">
-                <code>${repo}</code>
-                <span class="badge">--type ${track}</span>
+                <span class="step-title-human">${escapeHtml(humanTitle)}</span>
                 <span class="status-pill" data-state="${state}">${label}</span>
               </div>
-              <div class="muted" style="margin-top:0.2rem">${desc}</div>
-              <code style="color:var(--muted);font-size:0.7rem;overflow-wrap:anywhere">brands/${ctx.slug}/${handoff}</code>
+              <div class="muted" style="margin-top:0.15rem">${desc}</div>
+              <div class="adv-only" style="margin-top:0.25rem;display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center">
+                <code>${repo}</code>
+                <span class="badge">--type ${track}</span>
+                <code style="color:var(--muted);font-size:0.7rem;overflow-wrap:anywhere">brands/${ctx.slug}/${handoff}</code>
+              </div>
             </div>
           </div>
           <div class="chain-actions">
-            <button type="button" class="btn btn-sm btn-primary btn-run-step" data-idx="${idx}" ${state === 'running' ? 'disabled' : ''}>${state === 'done' ? 'Re-run Step' : 'Run Step'}</button>
-            ${out ? `<button type="button" class="btn btn-sm btn-dl-step" data-idx="${idx}">Download .md</button>` : ''}
+            <button type="button" class="btn btn-sm btn-primary btn-run-step" data-idx="${idx}" ${state === 'running' ? 'disabled' : ''}>${state === 'done' ? 'Redo This' : 'Create This'}</button>
+            ${out ? `<button type="button" class="btn btn-sm btn-dl-step" data-idx="${idx}">Download</button>` : ''}
           </div>
         </div>
         ${err ? `<div class="muted" style="color:var(--error)">${escapeHtml(err)}</div>` : ''}
         ${out ? `
           <div class="step-output">${escapeHtml(out)}</div>
           <div class="step-next-bar">
-            <span class="muted">${isLast ? 'All steps complete — ready for Reel Factory production.' : `Next: Step ${idx + 2} (${nextItem[0]})`}</span>
+            <span class="muted">${isLast ? 'All done! Download your complete pack below.' : `Next up: ${escapeHtml(nextTitle)}`}</span>
             ${isLast
-              ? `<button type="button" class="btn btn-accent btn-sm btn-export-handoff">Export to Reel Factory →</button>`
-              : `<button type="button" class="btn btn-accent btn-sm btn-next-step" data-next-idx="${idx + 1}">Run Next Step →</button>`}
+              ? `<button type="button" class="btn btn-accent btn-sm btn-export-handoff">Download Pack →</button>`
+              : `<button type="button" class="btn btn-accent btn-sm btn-next-step" data-next-idx="${idx + 1}">Next Step →</button>`}
           </div>
         ` : ''}
       </li>
@@ -1529,9 +1534,29 @@ if (dropZone) {
   });
 }
 
+const UI_MODE_STORAGE = 'brand_os_ui_mode';
+function applyUiMode(mode) {
+  const isSimple = mode !== 'advanced';
+  document.body.classList.toggle('mode-simple', isSimple);
+  const bSimple = $('btn-mode-simple');
+  const bAdv = $('btn-mode-adv');
+  if (bSimple) bSimple.setAttribute('aria-pressed', String(isSimple));
+  if (bAdv) bAdv.setAttribute('aria-pressed', String(!isSimple));
+  if (isSimple) {
+    const activeTab = document.querySelector('[role="tab"][aria-selected="true"]');
+    if (activeTab && activeTab.classList.contains('adv-only')) {
+      selectTab($('tab-chain'));
+    }
+  }
+  try { localStorage.setItem(UI_MODE_STORAGE, isSimple ? 'simple' : 'advanced'); } catch {}
+}
+$('btn-mode-simple')?.addEventListener('click', () => applyUiMode('simple'));
+$('btn-mode-adv')?.addEventListener('click', () => applyUiMode('advanced'));
+
 $('intake-form').addEventListener('input', render);
 $('intake-form').addEventListener('change', render);
 populateStyleSelects();
 syncKeyUI();
 renderSecretsConsole();
+applyUiMode((() => { try { return localStorage.getItem(UI_MODE_STORAGE) || 'simple'; } catch { return 'simple'; } })());
 render();

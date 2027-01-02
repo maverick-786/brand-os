@@ -210,21 +210,50 @@
       .chain-actions { width: 100%; }
       .chain-actions .btn { flex: 1 1 auto; justify-content: center; }
     }
+    .mode-simple .adv-only { display: none !important; }
+    .steps-guide {
+      display: grid; grid-template-columns: 1fr; gap: 0.55rem; margin-bottom: 1rem;
+    }
+    @media (min-width: 640px) { .steps-guide { grid-template-columns: repeat(3, 1fr); } }
+    .guide-pill {
+      display: flex; align-items: center; gap: 0.55rem; padding: 0.65rem 0.85rem;
+      border-radius: 0.7rem; border: 1px solid var(--border); background: var(--card); font-size: 0.8rem;
+    }
+    .guide-num {
+      width: 1.55rem; height: 1.55rem; border-radius: 999px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.75rem; background: var(--accent); color: #fff;
+    }
+    .mode-toggle {
+      display: inline-flex; border: 1px solid var(--border); border-radius: 999px;
+      padding: 0.15rem; background: var(--card); gap: 0.15rem;
+    }
+    .mode-toggle button {
+      border: 0; border-radius: 999px; padding: 0.25rem 0.65rem; font-size: 0.73rem;
+      font-weight: 600; cursor: pointer; background: transparent; color: var(--muted);
+    }
+    .mode-toggle button[aria-pressed="true"] { background: var(--primary); color: var(--primary-fg); }
+    .key-help-link { font-size: 0.74rem; color: var(--accent); font-weight: 600; text-decoration: underline; white-space: nowrap; }
+    .step-title-human { font-weight: 700; font-size: 0.9rem; color: var(--fg); }
   </style>
 </head>
-<body>
+<body class="mode-simple">
   <div class="container">
     <header class="topbar">
       <div>
         <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
           <span class="badge">Brand OS</span>
-          <span class="muted">11 Pipelines · 43 Stages · Social, Content, SEO/GBP &amp; Ads</span>
+          <span class="muted">Guided brand &amp; social content studio</span>
         </div>
-        <h1>Brand Intake &amp; Execution Workbench</h1>
+        <h1>Create Your Brand’s Content in Minutes</h1>
       </div>
       <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
-        <button id="btn-sample" type="button" class="btn btn-sm">Load Sample Brand</button>
-        <button id="btn-new" type="button" class="btn btn-sm">New Brand</button>
+        <div class="mode-toggle" role="group" aria-label="Interface mode">
+          <button id="btn-mode-simple" type="button" aria-pressed="true">Simple</button>
+          <button id="btn-mode-adv" type="button" aria-pressed="false">Advanced</button>
+        </div>
+        <button id="btn-sample" type="button" class="btn btn-sm">Try Example</button>
+        <button id="btn-new" type="button" class="btn btn-sm">Start Fresh</button>
         <div id="auth-area" style="display:flex;align-items:center;gap:0.5rem">
           <button id="btn-signin" type="button" class="btn btn-primary btn-sm">Sign in with Google</button>
         </div>
@@ -233,14 +262,21 @@
 
     <div id="auth-banner" role="alert" class="alert-banner"></div>
 
+    <!-- 3-Step Beginner Guide -->
+    <section class="steps-guide" aria-label="How it works">
+      <div class="guide-pill"><span class="guide-num">1</span><span><strong>Pick or enter</strong> your brand details below</span></div>
+      <div class="guide-pill"><span class="guide-num">2</span><span><strong>Choose a goal</strong> (launch, weekly posts, ads, or Google)</span></div>
+      <div class="guide-pill"><span class="guide-num">3</span><span><strong>Click Create All</strong> — review &amp; download each piece</span></div>
+    </section>
+
     <!-- Saved Brands Bar (populated when signed in) -->
     <section id="saved-strip" class="saved-strip" aria-label="Saved brand profiles">
       <span class="muted" style="font-weight:600">Saved Brands:</span>
       <div id="saved-list" style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center">
-        <span class="muted">Sign in with Google or click Save Brand Profile to store and switch between brands.</span>
+        <span class="muted">Sign in with Google to save your brands and switch anytime.</span>
       </div>
       <div class="rf-presets" style="width:100%;border-top:1px solid var(--border);padding-top:0.5rem">
-        <span class="muted" style="font-weight:600">Reel Factory Kits:</span>
+        <span class="muted" style="font-weight:600">Quick-load a brand:</span>
         <button type="button" class="saved-chip rf-preset" data-rf="nia-hyderabad">NIA Hyderabad</button>
         <button type="button" class="saved-chip rf-preset" data-rf="the-weekender-edit">The Weekender Edit</button>
         <button type="button" class="saved-chip rf-preset" data-rf="tya-club">TYA Club</button>
@@ -253,7 +289,7 @@
       <!-- LEFT: Brand Intake Form -->
       <section class="card card-pad" aria-label="Brand Intake Form">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.85rem">
-          <h2>1. Brand Intake</h2>
+          <h2>1. Tell Us About Your Brand</h2>
           <span id="completion-badge" class="badge">0% ready</span>
         </div>
 
@@ -458,44 +494,45 @@
         </div>
 
         <div class="tablist-wrap">
-          <div role="tablist" aria-label="Brand OS generated outputs" class="tablist">
-            <button id="tab-chain" role="tab" type="button" aria-selected="true" tabindex="0">Pipeline Chain</button>
-            <button id="tab-json" role="tab" type="button" aria-selected="false" tabindex="-1">brand-context.json</button>
+          <div role="tablist" aria-label="Brand OS outputs" class="tablist">
+            <button id="tab-chain" role="tab" type="button" aria-selected="true" tabindex="0">My Content Plan</button>
             <button id="tab-calendar" role="tab" type="button" aria-selected="false" tabindex="-1">Content Calendar</button>
-            <button id="tab-cli" role="tab" type="button" aria-selected="false" tabindex="-1">CLI &amp; n8n Export</button>
-            <button id="tab-secrets" role="tab" type="button" aria-selected="false" tabindex="-1">Admin &amp; Secrets</button>
+            <button id="tab-secrets" role="tab" type="button" aria-selected="false" tabindex="-1">Settings &amp; Keys</button>
+            <button id="tab-json" role="tab" type="button" aria-selected="false" tabindex="-1" class="adv-only">brand-context.json</button>
+            <button id="tab-cli" role="tab" type="button" aria-selected="false" tabindex="-1" class="adv-only">CLI &amp; n8n Export</button>
           </div>
         </div>
 
         <div>
           <div id="panel-chain" role="tabpanel" aria-labelledby="tab-chain">
             <div class="card-pad" style="display:flex;flex-direction:column;gap:0.9rem">
-              <div class="runner-bar" aria-label="One-click workflow runner">
+              <div class="runner-bar" aria-label="Create your content">
                 <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem">
                   <div>
-                    <h3>Run Workflow in One Click</h3>
-                    <span class="muted">Your key stays in this browser only. Outputs auto-save so reloads never lose work.</span>
+                    <h3>2. Create Your Content in One Click</h3>
+                    <span class="muted">Everything saves automatically in your browser so you never lose progress.</span>
                   </div>
                   <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
-                    <button id="btn-run-all" type="button" class="btn btn-accent btn-sm">Run All Steps</button>
+                    <button id="btn-run-all" type="button" class="btn btn-accent btn-sm">Create All Content</button>
                     <button id="btn-stop-run" type="button" class="btn btn-sm" style="display:none">Stop</button>
-                    <button id="btn-dl-rf-bundle" type="button" class="btn btn-primary btn-sm">Export to Reel Factory</button>
+                    <button id="btn-dl-rf-bundle" type="button" class="btn btn-primary btn-sm">Download Pack</button>
                   </div>
                 </div>
                 <div class="runner-row">
-                  <input id="api-key-input" type="password" autocomplete="off" placeholder="Gemini API key (local only)" class="field-input" style="font-size:0.8rem;padding:0.4rem 0.65rem" />
+                  <input id="api-key-input" type="password" autocomplete="off" placeholder="Paste your free AI key" class="field-input" style="font-size:0.8rem;padding:0.4rem 0.65rem" />
                   <button id="btn-save-key" type="button" class="btn btn-sm">Save Key</button>
                   <button id="btn-clear-key" type="button" class="btn btn-sm" style="display:none">Clear Key</button>
+                  <a class="key-help-link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Get a free key →</a>
                 </div>
                 <div class="runner-row">
-                  <input id="raw-media-source" type="text" placeholder="Raw media folder (Google Drive URL or local ./media path)" class="field-input" style="font-size:0.8rem;padding:0.4rem 0.65rem;flex:1 1 240px" />
+                  <input id="raw-media-source" type="text" placeholder="Optional: Google Drive link or folder for your photos/videos" class="field-input" style="font-size:0.8rem;padding:0.4rem 0.65rem;flex:1 1 240px" />
                 </div>
                 <div class="progress-track" aria-hidden="true"><div id="run-progress-fill" class="progress-fill"></div></div>
                 <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.4rem">
-                  <span id="run-status" class="muted" aria-live="polite">Ready — click Run All Steps or Run Step on any card below.</span>
+                  <span id="run-status" class="muted" aria-live="polite">Ready — click Create All Content or pick any single step below.</span>
                   <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
                     <button id="btn-clear-outputs" type="button" class="btn btn-sm" style="display:none">Clear Outputs</button>
-                    <button id="btn-copy-prompt" type="button" class="btn btn-sm">Copy Prompt (optional)</button>
+                    <button id="btn-copy-prompt" type="button" class="btn btn-sm adv-only">Copy Prompt (optional)</button>
                   </div>
                 </div>
               </div>
